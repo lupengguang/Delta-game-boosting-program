@@ -8447,7 +8447,6 @@
   /* 我的打手 · 与后台俱乐部打手同步（仅展示名称与分类） */
   const PLAYER_API = PRODUCT_API;
   const BOOSTER_FALLBACK = [
-    {name:'KIki',category:'其他'},
     {name:'小y.',category:'金牌'},
     {name:'名誉小五（小五）',category:'魔王'},
     {name:'dma',category:'金牌'},
@@ -8472,7 +8471,7 @@
     {name:'星陨',category:'魔王'},
     {name:'谣苏.',category:'魔王'}
   ];
-  const BOOSTER_CAT_ORDER = ['魔王','金牌','娱乐','普通打手','其他'];
+  const BOOSTER_CAT_ORDER = ['魔王','金牌','娱乐','普通打手'];
   let boosterPlayers = BOOSTER_FALLBACK.slice();
   let boosterCatFilter = 'all';
   let boosterLive = false;
@@ -8527,7 +8526,7 @@
       const res = await fetch(PLAYER_API + '/api/players', { cache: 'no-store' });
       if(!res.ok) throw new Error('bad');
       const json = await res.json();
-      const rows = (json.data || []).map(p => ({name:p.name, category:p.category})).filter(p => p.name);
+      const rows = (json.data || []).map(p => ({name:p.name, category:p.category})).filter(p => p.name && p.category && p.category.trim() !== '其他');
       if(rows.length){
         boosterPlayers = rows;
         boosterLive = true;
