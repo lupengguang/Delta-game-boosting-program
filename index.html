@@ -3709,6 +3709,148 @@
   .lang-item.on .lang-check{opacity:1}
   .lang-item.on .lang-native{color:#6547cf}
 
+  /* ================= 打手端 ================= */
+  #app.booster-mode .tabbar{transform:translateY(120%);opacity:0;pointer-events:none}
+  .booster-shell{
+    display:none;position:absolute;inset:0;z-index:60;color:#241708;
+    background:linear-gradient(180deg,#fbf7ef 0%,#f5efe3 58%,#f8f4ec 100%);
+  }
+  #app.booster-mode .booster-shell{display:block}
+  .booster-panel{
+    position:absolute;inset:0;padding-bottom:82px;overflow-y:auto;overflow-x:hidden;
+    scrollbar-width:none;display:none;
+  }
+  .booster-panel::-webkit-scrollbar{display:none}
+  .booster-panel.on{display:block}
+  .booster-status{display:flex;align-items:center;justify-content:space-between;padding:9px 18px 0;font-size:11px;font-weight:800;color:#3a2a14}
+  .booster-status .icons{display:flex;align-items:center;gap:5px}
+  .booster-head{padding:10px 18px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .booster-head h2{margin:0;font-size:22px;font-weight:900;letter-spacing:.02em;color:#241708}
+  .booster-head p{margin:3px 0 0;font-size:8.5px;letter-spacing:.2em;color:#8a755a}
+  .booster-live{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:11px;background:rgba(47,175,106,.12);color:#2FAF6A;font-size:8.5px;font-weight:800;white-space:nowrap}
+  .booster-live i{width:5px;height:5px;border-radius:50%;background:#2FAF6A;box-shadow:0 0 6px #2FAF6A;animation:bLive 2s infinite}
+  @keyframes bLive{0%,100%{opacity:1}50%{opacity:.25}}
+
+  .booster-hero{
+    margin:2px 16px 0;padding:16px;border-radius:18px;position:relative;overflow:hidden;
+    background:linear-gradient(150deg,#1d2a22,#0d1410 62%,#13201a);
+    box-shadow:0 22px 42px -24px rgba(9,20,14,.8);color:#eafff5;
+  }
+  .booster-hero::after{content:"";position:absolute;right:-40px;top:-60px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,rgba(47,175,106,.22),transparent 70%)}
+  .bh-top{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+  .bh-ava{width:44px;height:44px;border-radius:50%;overflow:hidden;border:1px solid rgba(255,255,255,.25);flex:0 0 auto}
+  .bh-ava img{width:100%;height:100%;object-fit:cover}
+  .bh-name{font-size:15px;font-weight:900}
+  .bh-sub{margin-top:3px;font-size:8.5px;color:#9fc7b2;letter-spacing:.05em}
+  .bh-tag{margin-left:auto;font-size:8px;font-weight:800;padding:4px 8px;border-radius:9px;background:rgba(47,175,106,.16);color:#7ff0b1;border:1px solid rgba(47,175,106,.3)}
+  .bh-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;position:relative;z-index:1}
+  .bh-stat{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:9px 8px;text-align:center}
+  .bh-stat b{display:block;font-size:16px;font-weight:900;color:#fff}
+  .bh-stat span{display:block;margin-top:3px;font-size:8px;color:#9fc7b2}
+
+  .booster-sec{margin-top:16px;padding:0 16px}
+  .booster-sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+  .booster-sec-title{font-size:13px;font-weight:900;color:#241708}
+  .booster-sec-note{font-size:8px;color:#a2907a}
+  .booster-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .b-action{
+    display:flex;align-items:center;gap:9px;padding:13px 12px;border-radius:15px;border:0;background:#fff;
+    box-shadow:0 14px 28px -24px rgba(60,40,10,.55);font-family:inherit;text-align:left;cursor:pointer;
+    transition:transform .25s,box-shadow .25s;
+  }
+  .b-action:hover{transform:translateY(-2px);box-shadow:0 18px 30px -22px rgba(60,40,10,.6)}
+  .b-action .b-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:0 0 auto}
+  .b-action .b-ic svg{width:17px;height:17px}
+  .b-action b{display:block;font-size:10.5px;font-weight:900;color:#2a2a35}
+  .b-action small{display:block;margin-top:2px;font-size:8px;color:#a4a1b5}
+
+  .booster-card{margin:0 16px;border-radius:16px;background:#fff;box-shadow:0 16px 34px -30px rgba(30,30,70,.55);overflow:hidden}
+  .b-rule{padding:13px 14px;display:flex;gap:9px;font-size:9px;line-height:1.65;color:#6b5c48}
+  .b-rule + .b-rule{border-top:1px solid #f5f1e8}
+  .b-rule b{color:#B85408}
+  .b-rule .dot{flex:0 0 auto;width:16px;height:16px;border-radius:50%;background:rgba(232,139,42,.12);color:#B85408;font-size:8px;font-weight:900;display:grid;place-items:center;margin-top:1px}
+
+  .b-filter,.b-tabs{display:flex;gap:6px;padding:0 16px 10px}
+  .b-filter button,.b-tabs button{
+    flex:0 0 auto;appearance:none;border:1px solid rgba(232,139,42,.35);background:#fff;color:#8a755a;
+    font-family:inherit;font-size:9px;font-weight:800;padding:6px 12px;border-radius:11px;cursor:pointer;transition:.25s;
+  }
+  .b-filter button.on,.b-tabs button.on{
+    background:linear-gradient(150deg,#E88B2A,#B85408);border-color:transparent;color:#fff;
+    box-shadow:0 10px 20px -14px rgba(184,84,8,.8);
+  }
+  .b-tabs button b{font-size:8px;margin-left:3px}
+
+  .bh-list{display:flex;flex-direction:column;gap:9px;padding:0 16px}
+  .bh-order{
+    background:#fff;border-radius:16px;padding:12px;border:1px solid rgba(232,139,42,.18);
+    box-shadow:0 16px 34px -30px rgba(30,30,70,.55);transition:transform .25s,box-shadow .25s;
+  }
+  .bh-order:hover{transform:translateY(-2px);box-shadow:0 20px 36px -26px rgba(60,40,10,.5)}
+  .bh-order-top{display:flex;align-items:center;gap:8px}
+  .bh-plat{font-size:7.5px;font-weight:900;padding:3px 7px;border-radius:7px;background:rgba(14,147,171,.1);color:#086B7D}
+  .bh-plat.pc{background:rgba(184,84,8,.12);color:#B85408}
+  .bh-map{font-size:9px;color:#8a755a}
+  .bh-time{margin-left:auto;font-size:7.5px;color:#b2a08a;white-space:nowrap}
+  .bh-title{margin-top:7px;font-size:13px;font-weight:900;color:#241708}
+  .bh-meta{display:flex;align-items:center;gap:10px;margin-top:7px}
+  .bh-price{font-size:17px;font-weight:900;color:#B85408}
+  .bh-price i{font-size:9px;font-style:normal;margin-left:1px}
+  .bh-safe{font-size:8.5px;color:#8a755a}
+  .bh-safe b{color:#241708}
+  .bh-accept{
+    margin-left:auto;appearance:none;border:0;border-radius:11px;padding:8px 14px;font-family:inherit;
+    font-size:9.5px;font-weight:900;color:#fff;background:linear-gradient(150deg,#E88B2A,#B85408);cursor:pointer;
+    box-shadow:0 10px 20px -14px rgba(184,84,8,.8);transition:transform .25s;
+  }
+  .bh-accept:hover{transform:translateY(-1px)}
+  .bh-accept:disabled{background:#e7e2d8;color:#a4a1b5;box-shadow:none;cursor:default}
+  .b-ostatus{font-size:7.5px;font-weight:900;padding:3px 7px;border-radius:7px;background:rgba(240,161,58,.14);color:#D98A1E;white-space:nowrap}
+  .b-ostatus.done{background:rgba(47,175,106,.12);color:#2FAF6A}
+  .booster-empty{padding:30px 14px;text-align:center;color:#a4a1b5;font-size:9.5px;line-height:1.7}
+
+  .bp-head{
+    margin:2px 16px 0;padding:18px 16px;border-radius:18px;display:flex;align-items:center;gap:12px;
+    background:linear-gradient(150deg,#fff,#fdf7ee);box-shadow:0 18px 36px -28px rgba(60,40,10,.5);
+  }
+  .bp-ava{width:56px;height:56px;border-radius:50%;overflow:hidden;border:2px solid #fff;box-shadow:0 10px 20px -12px rgba(60,40,10,.5);flex:0 0 auto}
+  .bp-ava img{width:100%;height:100%;object-fit:cover}
+  .bp-name{font-size:16px;font-weight:900;color:#241708}
+  .bp-id{margin-top:3px;font-size:8.5px;color:#a2907a}
+  .bp-tag{margin-left:auto;font-size:8px;font-weight:800;padding:4px 8px;border-radius:9px;background:rgba(47,175,106,.12);color:#2FAF6A;white-space:nowrap}
+  .bp-stats{display:grid;grid-template-columns:repeat(3,1fr);margin:12px 16px 0;background:#fff;border-radius:16px;padding:12px 0;box-shadow:0 16px 34px -30px rgba(30,30,70,.55)}
+  .bp-stat{text-align:center}
+  .bp-stat + .bp-stat{border-left:1px solid #f5f1e8}
+  .bp-stat b{display:block;font-size:15px;font-weight:900;color:#241708}
+  .bp-stat span{display:block;margin-top:3px;font-size:8px;color:#a4a1b5}
+  .bp-menu{margin:12px 16px 0;border-radius:16px;background:#fff;overflow:hidden;box-shadow:0 16px 34px -30px rgba(30,30,70,.55)}
+  .bp-item{width:100%;display:flex;align-items:center;gap:10px;padding:13px 14px;border:0;background:none;font-family:inherit;text-align:left;cursor:pointer;transition:background .25s}
+  .bp-item + .bp-item{border-top:1px solid #f5f1e8}
+  .bp-item:hover{background:#fdf9f2}
+  .bp-item .bpi{flex:1;min-width:0}
+  .bp-item b{display:block;font-size:10.5px;font-weight:800;color:#2a2a35}
+  .bp-item small{display:block;margin-top:2px;font-size:8px;color:#a4a1b5}
+  .bp-item .bpc{flex:0 0 auto;color:#c6b8a4;display:grid;place-items:center}
+  .bp-item .bpc svg{width:9px;height:9px}
+  .bp-item.danger b{color:#D9534F}
+
+  .booster-nav{
+    position:absolute;left:0;right:0;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);
+    padding:7px 8px calc(7px + env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,rgba(255,253,248,.96),rgba(250,246,238,.99));
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    border-top:1px solid rgba(210,97,14,.12);box-shadow:0 -16px 40px -24px rgba(90,60,20,.35);
+  }
+  .btab{
+    appearance:none;-webkit-appearance:none;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:3px 0 1px;font-family:inherit;font-size:9px;letter-spacing:.03em;color:#a2907a;cursor:pointer;transition:color .3s;
+  }
+  .btab .bic{width:34px;height:25px;border-radius:9px;display:grid;place-items:center;transition:transform .3s,background .3s}
+  .btab svg{width:19px;height:19px}
+  .btab.active{color:#B85408;font-weight:800}
+  .btab.active .bic{background:rgba(232,139,42,.14);transform:translateY(-2px)}
+  .btab:hover{color:#B85408}
+
   /* ================= 深色模式 ================= */
   #app.dark{background:#07090e}
   #app.dark .screen{background-color:#0d1017}
@@ -7537,6 +7679,236 @@
     </button>
   </nav>
 
+  <!-- ================= 打手端 ================= -->
+  <div class="booster-shell" id="boosterShell">
+    <!-- 首页 -->
+    <section class="booster-panel on" data-bpanel="home">
+      <div class="booster-status">
+        <span>9:41</span>
+        <div class="icons">
+          <svg width="16" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+          <svg width="24" height="12" viewBox="0 0 24 12" fill="none" stroke="currentColor"><rect x=".6" y=".6" width="19" height="10.8" rx="3" stroke-opacity=".55"/><rect x="2.4" y="2.4" width="14.5" height="7.2" rx="1.6" fill="currentColor" stroke="none"/><path d="M21.4 4v4a2.2 2.2 0 0 0 0-4z" fill="currentColor" stroke="none" opacity=".6"/></svg>
+        </div>
+      </div>
+      <div class="booster-head">
+        <div><h2>打手端</h2><p>BOOSTER WORKBENCH</p></div>
+        <span class="booster-live"><i></i>在线接单</span>
+      </div>
+
+      <div class="booster-hero">
+        <div class="bh-top">
+          <span class="bh-ava"><img src="assets/avatar-1.jpg" alt="打手头像"></span>
+          <div><div class="bh-name">大大怪 · 阿怪</div><div class="bh-sub">认证打手 · 手游端</div></div>
+          <span class="bh-tag">已认证</span>
+        </div>
+        <div class="bh-stats">
+          <div class="bh-stat"><b id="bStatPending">6</b><span>待接单</span></div>
+          <div class="bh-stat"><b id="bStatOngoing">0</b><span>进行中</span></div>
+          <div class="bh-stat"><b id="bStatDone">0</b><span>今日完成</span></div>
+        </div>
+      </div>
+
+      <div class="booster-sec">
+        <div class="booster-sec-head"><div class="booster-sec-title">快捷操作</div></div>
+        <div class="booster-actions">
+          <button type="button" class="b-action" data-bgo="hall">
+            <span class="b-ic" style="background:#FFF3E3;color:#F0A13A">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h10"/></svg>
+            </span>
+            <span><b>去接单</b><small>查看大厅新订单</small></span>
+          </button>
+          <button type="button" class="b-action" data-bgo="orders">
+            <span class="b-ic" style="background:#EAF3FF;color:#4C8DF6">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8.5h6M9 12.5h6"/></svg>
+            </span>
+            <span><b>我的订单</b><small>处理进行中订单</small></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="booster-sec">
+        <div class="booster-sec-head"><div class="booster-sec-title">接单须知</div><div class="booster-sec-note">BOOSTER RULES</div></div>
+        <div class="booster-card">
+          <div class="b-rule"><span class="dot">1</span><span>接单后 <b>5 分钟内</b> 联系老板，确认开局时间与地图。</span></div>
+          <div class="b-rule"><span class="dot">2</span><span>全程听指挥、不挂机、不私加老板，违规将扣除保底。</span></div>
+          <div class="b-rule"><span class="dot">3</span><span>完成后上传带出截图，客服核验后 <b>24 小时内</b> 结算。</span></div>
+        </div>
+      </div>
+      <div style="height:14px"></div>
+    </section>
+
+    <!-- 接单大厅 -->
+    <section class="booster-panel" data-bpanel="hall">
+      <div class="booster-status">
+        <span>9:41</span>
+        <div class="icons">
+          <svg width="16" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+          <svg width="24" height="12" viewBox="0 0 24 12" fill="none" stroke="currentColor"><rect x=".6" y=".6" width="19" height="10.8" rx="3" stroke-opacity=".55"/><rect x="2.4" y="2.4" width="14.5" height="7.2" rx="1.6" fill="currentColor" stroke="none"/><path d="M21.4 4v4a2.2 2.2 0 0 0 0-4z" fill="currentColor" stroke="none" opacity=".6"/></svg>
+        </div>
+      </div>
+      <div class="booster-head">
+        <div><h2>接单大厅</h2><p>ORDER HALL</p></div>
+        <span class="booster-live"><i></i>实时更新</span>
+      </div>
+      <div class="b-filter" id="bFilter">
+        <button type="button" class="on" data-bfilter="all">全部</button>
+        <button type="button" data-bfilter="mobile">手游</button>
+        <button type="button" data-bfilter="pc">端游</button>
+      </div>
+      <div class="bh-list" id="bHallList">
+        <article class="bh-order" data-bid="o1" data-plat="mobile" data-price="128" data-title="机密清图单 · 688W 保底" data-map="航天基地">
+          <div class="bh-order-top"><span class="bh-plat">手游</span><span class="bh-map">航天基地</span><span class="bh-time">2 分钟前</span></div>
+          <div class="bh-title">机密清图单 · 688W 保底</div>
+          <div class="bh-meta"><span class="bh-price">128<i>R</i></span><span class="bh-safe">保底 <b>688W</b></span><button type="button" class="bh-accept" data-baccept>接单</button></div>
+        </article>
+        <article class="bh-order" data-bid="o2" data-plat="mobile" data-price="55" data-title="陪玩跑刀 · 55 跑 1000W" data-map="巴克什">
+          <div class="bh-order-top"><span class="bh-plat">手游</span><span class="bh-map">巴克什</span><span class="bh-time">5 分钟前</span></div>
+          <div class="bh-title">陪玩跑刀 · 55 跑 1000W</div>
+          <div class="bh-meta"><span class="bh-price">55<i>R</i></span><span class="bh-safe">目标 <b>1000W</b></span><button type="button" class="bh-accept" data-baccept>接单</button></div>
+        </article>
+        <article class="bh-order" data-bid="o3" data-plat="pc" data-price="388" data-title="大红集市 · 30KG 单" data-map="监狱">
+          <div class="bh-order-top"><span class="bh-plat pc">端游</span><span class="bh-map">监狱</span><span class="bh-time">8 分钟前</span></div>
+          <div class="bh-title">大红集市 · 30KG 单</div>
+          <div class="bh-meta"><span class="bh-price">388<i>R</i></span><span class="bh-safe">保底 <b>5888W</b></span><button type="button" class="bh-accept" data-baccept>接单</button></div>
+        </article>
+        <article class="bh-order" data-bid="o4" data-plat="mobile" data-price="150" data-title="拯救姜饼人 · 基础版" data-map="潮汐监狱">
+          <div class="bh-order-top"><span class="bh-plat">手游</span><span class="bh-map">潮汐监狱</span><span class="bh-time">12 分钟前</span></div>
+          <div class="bh-title">拯救姜饼人 · 基础版</div>
+          <div class="bh-meta"><span class="bh-price">150<i>R</i></span><span class="bh-safe">保底 <b>999W</b></span><button type="button" class="bh-accept" data-baccept>接单</button></div>
+        </article>
+        <article class="bh-order" data-bid="o5" data-plat="pc" data-price="688" data-title="航天一日游 · 简单版" data-map="航天基地">
+          <div class="bh-order-top"><span class="bh-plat pc">端游</span><span class="bh-map">航天基地</span><span class="bh-time">15 分钟前</span></div>
+          <div class="bh-title">航天一日游 · 简单版</div>
+          <div class="bh-meta"><span class="bh-price">688<i>R</i></span><span class="bh-safe">保底 <b>3288W</b></span><button type="button" class="bh-accept" data-baccept>接单</button></div>
+        </article>
+        <article class="bh-order" data-bid="o6" data-plat="mobile" data-price="558" data-title="保卫大红砖 · 双砖" data-map="绝密地图">
+          <div class="bh-order-top"><span class="bh-plat">手游</span><span class="bh-map">绝密地图</span><span class="bh-time">20 分钟前</span></div>
+          <div class="bh-title">保卫大红砖 · 双砖</div>
+          <div class="bh-meta"><span class="bh-price">558<i>R</i></span><span class="bh-safe">保底 <b>3288W</b></span><button type="button" class="bh-accept" data-baccept>接单</button></div>
+        </article>
+      </div>
+      <div style="height:14px"></div>
+    </section>
+
+    <!-- 我的订单 -->
+    <section class="booster-panel" data-bpanel="orders">
+      <div class="booster-status">
+        <span>9:41</span>
+        <div class="icons">
+          <svg width="16" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+          <svg width="24" height="12" viewBox="0 0 24 12" fill="none" stroke="currentColor"><rect x=".6" y=".6" width="19" height="10.8" rx="3" stroke-opacity=".55"/><rect x="2.4" y="2.4" width="14.5" height="7.2" rx="1.6" fill="currentColor" stroke="none"/><path d="M21.4 4v4a2.2 2.2 0 0 0 0-4z" fill="currentColor" stroke="none" opacity=".6"/></svg>
+        </div>
+      </div>
+      <div class="booster-head">
+        <div><h2>我的订单</h2><p>MY ORDERS</p></div>
+      </div>
+      <div class="b-tabs" id="bOrderTabs">
+        <button type="button" class="on" data-botab="ongoing">进行中 <b id="bOngoingCount">0</b></button>
+        <button type="button" data-botab="done">已完成 <b>2</b></button>
+      </div>
+      <div class="bh-list" id="bOngoingList">
+        <div class="booster-empty" id="bOngoingEmpty">暂无进行中订单<br>去接单大厅看看吧</div>
+      </div>
+      <div class="bh-list" id="bDoneList" style="display:none">
+        <article class="bh-order">
+          <div class="bh-order-top"><span class="bh-plat">手游</span><span class="bh-map">巴克什</span><span class="b-ostatus done">已完成</span></div>
+          <div class="bh-title">陪玩跑刀 · 55 跑 1000W</div>
+          <div class="bh-meta"><span class="bh-price">55<i>R</i></span><span class="bh-safe">目标 <b>1000W</b></span></div>
+        </article>
+        <article class="bh-order">
+          <div class="bh-order-top"><span class="bh-plat pc">端游</span><span class="bh-map">监狱</span><span class="b-ostatus done">已完成</span></div>
+          <div class="bh-title">大红集市 · 30KG 单</div>
+          <div class="bh-meta"><span class="bh-price">388<i>R</i></span><span class="bh-safe">保底 <b>5888W</b></span></div>
+        </article>
+      </div>
+      <div style="height:14px"></div>
+    </section>
+
+    <!-- 我的 -->
+    <section class="booster-panel" data-bpanel="profile">
+      <div class="booster-status">
+        <span>9:41</span>
+        <div class="icons">
+          <svg width="16" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+          <svg width="24" height="12" viewBox="0 0 24 12" fill="none" stroke="currentColor"><rect x=".6" y=".6" width="19" height="10.8" rx="3" stroke-opacity=".55"/><rect x="2.4" y="2.4" width="14.5" height="7.2" rx="1.6" fill="currentColor" stroke="none"/><path d="M21.4 4v4a2.2 2.2 0 0 0 0-4z" fill="currentColor" stroke="none" opacity=".6"/></svg>
+        </div>
+      </div>
+      <div class="booster-head">
+        <div><h2>我的</h2><p>PROFILE</p></div>
+      </div>
+
+      <div class="bp-head">
+        <span class="bp-ava"><img src="assets/avatar-1.jpg" alt="打手头像"></span>
+        <div><div class="bp-name">大大怪 · 阿怪</div><div class="bp-id">打手编号 BG-82726165 · 手游端</div></div>
+        <span class="bp-tag">已认证</span>
+      </div>
+
+      <div class="bp-stats">
+        <div class="bp-stat"><b>128</b><span>累计接单</span></div>
+        <div class="bp-stat"><b>99%</b><span>好评率</span></div>
+        <div class="bp-stat"><b>¥12,680</b><span>累计收入</span></div>
+      </div>
+
+      <div class="bp-menu">
+        <button type="button" class="bp-item" data-pf="打手资料">
+          <span class="b-ic" style="width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:#EEF0FF;color:#5B6BE8;flex:0 0 auto">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="3"/><circle cx="12" cy="10" r="2.6"/><path d="M7.5 17c.8-2 2.4-3 4.5-3s3.7 1 4.5 3"/></svg>
+          </span>
+          <span class="bpi"><b>打手资料</b><small>段位、擅长地图与接单设置</small></span>
+          <span class="bpc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+        </button>
+        <button type="button" class="bp-item" data-pf="收入明细">
+          <span class="b-ic" style="width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:#FFF3E3;color:#F0A13A;flex:0 0 auto">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16v12H4z"/><path d="M4 10h16M8 14.5h4"/></svg>
+          </span>
+          <span class="bpi"><b>收入明细</b><small>结算记录与提现进度</small></span>
+          <span class="bpc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+        </button>
+        <button type="button" class="bp-item" data-pf="接单设置">
+          <span class="b-ic" style="width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:#E9F9F0;color:#2FAF6A;flex:0 0 auto">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.6 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+          </span>
+          <span class="bpi"><b>接单设置</b><small>接单范围与在线状态</small></span>
+          <span class="bpc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+        </button>
+        <button type="button" class="bp-item" data-pf="联系客服">
+          <span class="b-ic" style="width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:#EAF3FF;color:#4C8DF6;flex:0 0 auto">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.6" y="13" width="4" height="7" rx="1.6"/><rect x="17.4" y="13" width="4" height="7" rx="1.6"/></svg>
+          </span>
+          <span class="bpi"><b>联系客服</b><small>接单遇到问题可随时咨询</small></span>
+          <span class="bpc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+        </button>
+        <button type="button" class="bp-item danger" id="boosterLogout">
+          <span class="b-ic" style="width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:#FFF0F0;color:#D9534F;flex:0 0 auto">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H5v16h4"/><path d="M16 8l4 4-4 4M20 12H9"/></svg>
+          </span>
+          <span class="bpi"><b>退出打手端</b><small>返回老板端小程序</small></span>
+          <span class="bpc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+        </button>
+      </div>
+      <p class="st-note" style="margin-top:16px">大大怪电竞 · 打手端</p>
+    </section>
+
+    <nav class="booster-nav" id="boosterNav" aria-label="打手端导航">
+      <button type="button" class="btab active" data-btab="home">
+        <span class="bic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3l8.5 7.5"/><path d="M5.8 9.4V20h12.4V9.4"/><path d="M9.8 20v-5.2h4.4V20"/></svg></span>
+        <span>首页</span>
+      </button>
+      <button type="button" class="btab" data-btab="hall">
+        <span class="bic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span>
+        <span>接单大厅</span>
+      </button>
+      <button type="button" class="btab" data-btab="orders">
+        <span class="bic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8.5h6M9 12.5h6M9 16.5h3.5"/></svg></span>
+        <span>我的订单</span>
+      </button>
+      <button type="button" class="btab" data-btab="profile">
+        <span class="bic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20.5c.9-4 3.8-6 7.2-6s6.3 2 7.2 6"/></svg></span>
+        <span>我的</span>
+      </button>
+    </nav>
+  </div>
+
   <div class="toast" id="toast">已向「别犹豫」发起咨询</div>
 
   <!-- ================= 未成年提示弹窗 ================= -->
@@ -7708,6 +8080,7 @@
       const ls = document.getElementById('loginSheet');
       if(ls && ls.classList.contains('show')){ ls.classList.remove('show'); ls.setAttribute('aria-hidden','true'); return; }
       if(app.classList.contains('welcome-open') || app.classList.contains('gate-open')) return;
+      if(app.classList.contains('booster-mode')) return;
       if(app.classList.contains('svc-open')){ app.classList.remove('svc-open'); return; }
       if(app.classList.contains('phone-open')){ app.classList.remove('phone-open'); return; }
       if(app.classList.contains('verify-open')){ app.classList.remove('verify-open'); return; }
@@ -8709,6 +9082,7 @@
           localStorage.removeItem('df_booster_phone');
         }catch(e){}
         renderBooster();
+        setBoosterMode(false);
         showToast('已退出打手端');
         return;
       }
@@ -8725,10 +9099,129 @@
       if(boosterPwdInput) boosterPwdInput.value = '';
       renderBooster();
       app.classList.remove('booster-open');
+      setBoosterMode(true);
       showToast('打手端登录成功');
     });
   }
   renderBooster();
+
+  /* 打手端页面切换 */
+  const boosterShell = document.getElementById('boosterShell');
+  const boosterPanels = boosterShell ? [...boosterShell.querySelectorAll('.booster-panel')] : [];
+  const boosterTabs = boosterShell ? [...boosterShell.querySelectorAll('.btab')] : [];
+
+  function switchBoosterPanel(name){
+    boosterPanels.forEach(p=>p.classList.toggle('on', p.dataset.bpanel === name));
+    boosterTabs.forEach(t=>t.classList.toggle('active', t.dataset.btab === name));
+    const target = boosterPanels.find(p=>p.dataset.bpanel === name);
+    if(target) target.scrollTop = 0;
+  }
+  function setBoosterMode(on){
+    app.classList.toggle('booster-mode', !!on);
+    if(on) switchBoosterPanel('home');
+  }
+  boosterTabs.forEach(t=>t.addEventListener('click', ()=>switchBoosterPanel(t.dataset.btab)));
+  if(boosterShell){
+    boosterShell.querySelectorAll('[data-bgo]').forEach(b=>{
+      b.addEventListener('click', ()=>switchBoosterPanel(b.dataset.bgo));
+    });
+  }
+
+  /* 接单大厅筛选 */
+  const bFilter = document.getElementById('bFilter');
+  if(bFilter){
+    bFilter.addEventListener('click', e=>{
+      const btn = e.target.closest('[data-bfilter]');
+      if(!btn) return;
+      bFilter.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x === btn));
+      const f = btn.dataset.bfilter;
+      const hallCards = boosterShell ? boosterShell.querySelectorAll('#bHallList .bh-order') : [];
+      hallCards.forEach(card=>{
+        card.style.display = (f === 'all' || card.dataset.plat === f) ? '' : 'none';
+      });
+    });
+  }
+
+  /* 接单与订单统计 */
+  let bPending = 6, bOngoing = 0;
+  const bStatPending = document.getElementById('bStatPending');
+  const bStatOngoing = document.getElementById('bStatOngoing');
+  const bOngoingCount = document.getElementById('bOngoingCount');
+  const bOngoingList = document.getElementById('bOngoingList');
+  const bOngoingEmpty = document.getElementById('bOngoingEmpty');
+  const bDoneList = document.getElementById('bDoneList');
+  const bOrderTabs = document.getElementById('bOrderTabs');
+
+  function refreshBoosterStats(){
+    if(bStatPending) bStatPending.textContent = bPending;
+    if(bStatOngoing) bStatOngoing.textContent = bOngoing;
+    if(bOngoingCount) bOngoingCount.textContent = bOngoing;
+    if(bOngoingEmpty) bOngoingEmpty.style.display = bOngoing ? 'none' : '';
+  }
+
+  if(boosterShell){
+    boosterShell.querySelectorAll('[data-baccept]').forEach(btn=>{
+      btn.addEventListener('click', e=>{
+        e.stopPropagation();
+        const card = btn.closest('.bh-order');
+        if(!card) return;
+        btn.disabled = true;
+        btn.textContent = '已接单';
+        card.style.opacity = '.55';
+        const isPc = card.dataset.plat === 'pc';
+        bPending = Math.max(0, bPending - 1);
+        bOngoing += 1;
+        if(bOngoingList && bOngoingEmpty){
+          const item = document.createElement('article');
+          item.className = 'bh-order';
+          item.innerHTML = '<div class="bh-order-top"><span class="bh-plat' + (isPc ? ' pc' : '') + '"></span><span class="bh-map"></span><span class="b-ostatus">进行中</span></div><div class="bh-title"></div><div class="bh-meta"><span class="bh-price"></span><span class="bh-safe">已接单 · 请及时联系老板</span></div>';
+          item.querySelector('.bh-plat').textContent = isPc ? '端游' : '手游';
+          item.querySelector('.bh-map').textContent = card.dataset.map || '';
+          item.querySelector('.bh-title').textContent = card.dataset.title || '';
+          item.querySelector('.bh-price').innerHTML = (card.dataset.price || '') + '<i>R</i>';
+          bOngoingList.insertBefore(item, bOngoingEmpty);
+        }
+        refreshBoosterStats();
+        switchBoosterPanel('orders');
+        const ongoingTab = document.querySelector('#bOrderTabs [data-botab="ongoing"]');
+        if(ongoingTab) ongoingTab.click();
+        showToast('接单成功，请及时联系老板');
+      });
+    });
+  }
+
+  if(bOrderTabs){
+    bOrderTabs.addEventListener('click', e=>{
+      const btn = e.target.closest('[data-botab]');
+      if(!btn) return;
+      bOrderTabs.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x === btn));
+      const ongoing = btn.dataset.botab === 'ongoing';
+      if(bOngoingList) bOngoingList.style.display = ongoing ? '' : 'none';
+      if(bDoneList) bDoneList.style.display = ongoing ? 'none' : '';
+    });
+  }
+
+  /* 退出打手端 */
+  const boosterLogout = document.getElementById('boosterLogout');
+  if(boosterLogout){
+    boosterLogout.addEventListener('click', ()=>{
+      boosterLogged = false;
+      boosterPhone = '';
+      try{
+        localStorage.removeItem('df_booster_login');
+        localStorage.removeItem('df_booster_phone');
+      }catch(e){}
+      renderBooster();
+      setBoosterMode(false);
+      app.classList.remove('settings-open','pe-open','phone-open','verify-open','pwd-open','lang-open','booster-open','tab-open','profile-open');
+      const homeTab = document.querySelector('.tab[data-tab="home"]');
+      if(homeTab) homeTab.click();
+      showToast('已退出打手端');
+    });
+  }
+
+  refreshBoosterStats();
+  if(boosterLogged) setBoosterMode(true);
 
   /* ================= 语言（26 种） ================= */
   const LANGS = [
@@ -8840,6 +9333,7 @@
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
       let node;
       while((node = walker.nextNode())){
+        if(node.parentElement && node.parentElement.closest('#boosterShell')) continue;
         if(node.__zh === undefined) node.__zh = node.nodeValue;
         const raw = node.__zh;
         const key = I18N_SRC[raw.trim()];
