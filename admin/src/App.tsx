@@ -20,6 +20,16 @@ type ColDef = {
   render?: (row: Row) => ReactNode
 }
 
+type AddFieldDef = {
+  key: string
+  label: string
+  type?: 'input' | 'select' | 'number' | 'textarea' | 'image'
+  options?: string[]
+  placeholder?: string
+  required?: boolean
+  default?: string
+}
+
 type PageDef = {
   title: string
   crumb: string[]
@@ -28,6 +38,13 @@ type PageDef = {
   rows: Row[]
   keyField: string
   addLabel?: string
+  fetchRows?: () => Promise<Row[]>
+  removeRow?: (row: Row) => Promise<void>
+  addFields?: AddFieldDef[]
+  createRow?: (data: Record<string, string>) => Promise<void>
+  toggleStatus?: (row: Row, status: string) => Promise<void>
+  editFields?: AddFieldDef[]
+  updateRow?: (row: Row, data: Record<string, string>) => Promise<void>
 }
 
 const ICONS: Record<string, ReactNode> = {
@@ -130,9 +147,9 @@ function Icon({ name, size = 16 }: { name: string; size?: number }) {
 
 const tagType = (status: string) => {
   if (['已完成', '已上架', '上架', '已认证', '在线'].includes(status)) return 'success'
-  if (['进行中', '接单中', '审核中'].includes(status)) return 'primary'
+  if (['进行中', '接单中', '审核中', '忙碌'].includes(status)) return 'primary'
   if (['待接单', '待处理', '休息'].includes(status)) return 'warning'
-  if (['已取消', '已下架', '下架', '封禁', '已过期'].includes(status)) return 'danger'
+  if (['已取消', '已下架', '下架', '封禁', '已过期', '离线'].includes(status)) return 'danger'
   return 'info'
 }
 
@@ -141,6 +158,103 @@ function Tag({ text }: { text: string }) {
 }
 
 /* --------------------------- 列表数据暂时留空 ---------------------------- */
+
+/* ------------------------------ 商品接口 -------------------------------- */
+
+const fetchProducts = async (): Promise<Row[]> => {
+  const res = await fetch('/api/products')
+  if (!res.ok) throw new Error('接口请求失败')
+  const json = await res.json()
+  return json.data
+}
+
+const deleteProduct = async (row: Row) => {
+  const res = await fetch(`/api/products/${encodeURIComponent(String(row.id))}`, { method: 'DELETE' })
+  if (!res.ok) throw new Error('删除失败')
+}
+
+const createProduct = async (data: Record<string, string>) => {
+  const res = await fetch('/api/products', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: data.name?.trim(),
+      category: data.category,
+      series: data.series,
+      price: data.price === '' || data.price == null ? null : Number(data.price),
+      image: data.image,
+      description: data.description,
+      status: data.status,
+    }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.error || '新增失败')
+  }
+}
+
+const updateProductStatus = async (row: Row, status: string) => {
+  const res = await fetch(`/api/products/${encodeURIComponent(String(row.id))}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status }),
+  })
+  if (!res.ok) throw new Error('操作失败')
+}
+
+const fetchPlayers = async (): Promise<Row[]> => {
+  const res = await fetch('/api/players')
+  if (!res.ok) throw new Error('接口请求失败')
+  return (await res.json()).data
+}
+
+const updatePlayer = async (row: Row, data: Record<string, string>) => {
+  const res = await fetch(`/api/players/${Number(row.no)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: data.name?.trim(),
+      category: data.category,
+      level: data.level,
+      kd: data.kd,
+      voice: data.voice,
+      single: data.single,
+      play: data.play,
+      role: data.role,
+      remark: data.remark,
+    }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.error || '保存失败')
+  }
+}
+
+const deletePlayer = async (row: Row) => {
+  const res = await fetch(`/api/players/${Number(row.no)}`, { method: 'DELETE' })
+  if (!res.ok) throw new Error('删除失败')
+}
+
+const uploadImage = async (file: File): Promise<string> => {
+  if (!file.type.startsWith('image/')) throw new Error('请选择图片文件')
+  if (file.size > 5 * 1024 * 1024) throw new Error('图片不能超过 5MB')
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result || ''))
+    reader.onerror = () => reject(new Error('读取图片失败'))
+    reader.readAsDataURL(file)
+  })
+  const res = await fetch('/api/upload', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: file.name, dataUrl }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.error || '图片上传失败')
+  }
+  return (await res.json()).url
+}
 
 /* -------------------------------- pages --------------------------------- */
 
@@ -205,50 +319,113 @@ const PAGES: Record<string, PageDef> = {
   players: {
     title: '俱乐部打手',
     crumb: ['首页', '俱乐部打手'],
-    keyField: 'pid',
+    keyField: 'no',
     fields: [
-      { key: 'pid', label: '打手ID', placeholder: '打手ID' },
-      { key: 'nick', label: '昵称', placeholder: '昵称' },
-      { key: 'game', label: '主打游戏', type: 'select', options: ['三角洲行动', '无畏契约', '英雄联盟'] },
-      { key: 'verified', label: '认证状态', type: 'select', options: ['已认证', '审核中', '未认证'] },
-      { key: 'status', label: '在线状态', type: 'select', options: ['在线', '接单中', '休息'] },
+      { key: 'name', label: '名字', placeholder: '名字' },
+      {
+        key: 'category',
+        label: '分类',
+        type: 'select',
+        options: ['魔王', '金牌', '娱乐', '普通打手', '其他'],
+      },
+      { key: 'role', label: '文官/武将', type: 'select', options: ['文官', '武将', '文武双全', '其他'] },
+      { key: 'single', label: '单身状态', type: 'select', options: ['单身', '有对象'] },
     ],
     cols: [
-      { key: 'pid', label: '打手ID', width: 100 },
-      { key: 'nick', label: '昵称', width: 110 },
-      { key: 'game', label: '主打游戏', width: 110 },
-      { key: 'rank', label: '段位', width: 100 },
-      { key: 'verified', label: '认证状态', width: 100, render: (r) => <Tag text={r.verified} /> },
-      { key: 'orders', label: '累计接单', width: 90 },
-      { key: 'score', label: '评分', width: 80 },
-      { key: 'joinedAt', label: '入驻时间', width: 120 },
-      { key: 'status', label: '状态', width: 90, render: (r) => <Tag text={r.status} /> },
+      { key: 'no', label: '序号', width: 70 },
+      { key: 'name', label: '名字', width: 170 },
+      { key: 'category', label: '分类', width: 100 },
+      { key: 'level', label: '目前水平', width: 190 },
+      { key: 'kd', label: '目前KD', width: 110 },
+      { key: 'voice', label: '声线', width: 120 },
+      { key: 'single', label: '单身状态', width: 90 },
+      { key: 'play', label: '喜欢的打法', width: 200 },
+      { key: 'role', label: '文官/武将', width: 100 },
+      { key: 'remark', label: '备注', width: 140 },
     ],
-    rows: [],
+    rows: [
+      { no: 1, name: 'KIki', category: '其他', level: '—', kd: '—', voice: '—', single: '单身', play: '—', role: '其他', remark: '仅报名，未填资料' },
+      { no: 2, name: '小y.', category: '金牌', level: '金牌', kd: '3KD', voice: '青年吧', single: '有对象', play: '都会', role: '武将', remark: '' },
+      { no: 3, name: '名誉小五（小五）', category: '魔王', level: '魔王', kd: '5.20KD', voice: '开朗', single: '有对象', play: '欧美', role: '文武双全', remark: '' },
+      { no: 4, name: 'dma', category: '金牌', level: '金牌', kd: '3.1KD', voice: '极品辣条音', single: '有对象', play: '什么都可以接受', role: '文武双全', remark: '' },
+      { no: 5, name: '情绪', category: '魔王', level: '魔王', kd: '5KD', voice: '不知道', single: '有对象', play: '欧美', role: '武将', remark: '' },
+      { no: 6, name: '小泽', category: '普通打手', level: '普通打手', kd: '不确定', voice: '极品青年音', single: '有对象', play: '稳妥打', role: '文武双全', remark: '' },
+      { no: 7, name: '小7', category: '金牌', level: '金牌', kd: '4KD', voice: '不知道', single: '有对象', play: '欧美', role: '文武双全', remark: '暂退' },
+      { no: 8, name: '时肆', category: '魔王', level: '魔王', kd: '4-8KD', voice: '不清楚', single: '有对象', play: '欧美', role: '武将', remark: '' },
+      { no: 9, name: '小晴大王', category: '娱乐', level: '娱乐', kd: '1.1KD', voice: '不确定', single: '有对象', play: '欧美', role: '文官', remark: '' },
+      { no: 10, name: '例如依旧', category: '金牌', level: '金牌', kd: '3.5KD', voice: '忧郁青叔音', single: '单身', play: '随机应变', role: '文武双全', remark: '' },
+      { no: 11, name: '阿澈', category: '魔王', level: '魔王', kd: '6KD', voice: '极品青叔音', single: '有对象', play: '欧美', role: '文武双全', remark: '' },
+      { no: 12, name: '江北', category: '金牌', level: '金牌打手', kd: '2.5KD', voice: '不知道', single: '单身', play: '配合', role: '武将', remark: '' },
+      { no: 13, name: '大大怪莓果', category: '金牌', level: '金牌', kd: '0.0001KD', voice: '侯爷', single: '单身', play: '侯爷', role: '文武双全', remark: '' },
+      { no: 14, name: '蚂蚁', category: '魔王', level: '魔王（不怎么打洲，水平下滑）', kd: '3KD', voice: '极品辣条音', single: '单身', play: '都可以，听老板', role: '文武双全', remark: '' },
+      { no: 15, name: '荷', category: '金牌', level: '金牌', kd: '3KD', voice: '不懂', single: '单身', play: '都可以', role: '文官', remark: '' },
+      { no: 16, name: '大大怪 小菜（老菜）', category: '魔王', level: '魔王', kd: '不知道', voice: '不知道', single: '有对象', play: '欧美', role: '文武双全', remark: '' },
+      { no: 17, name: '渐欲', category: '魔王', level: '魔王（最低阶魔王）', kd: '3KD', voice: '普通', single: '单身', play: '欧美思路', role: '武将', remark: '未填写单身状态' },
+      { no: 18, name: '大大怪 小五', category: '魔王', level: '魔王', kd: '3KD', voice: '开朗', single: '有对象', play: '欧美', role: '文武双全', remark: '混渐欲宝宝单' },
+      { no: 19, name: '小军', category: '金牌', level: '金牌', kd: '3KD', voice: '不知', single: '单身', play: '全部兼备', role: '文官', remark: '' },
+      { no: 20, name: '（未填写）', category: '魔王', level: '魔王/金牌/娱乐/普通打手', kd: '2.6KD', voice: '不知', single: '单身', play: '全部兼备', role: '文官', remark: '未填写名字' },
+      { no: 21, name: '大大怪记忆', category: '魔王', level: '魔王', kd: '3KD', voice: '不知道', single: '单身', play: '欧美', role: '武将', remark: '' },
+      { no: 22, name: 'cc', category: '魔王', level: '魔王', kd: '5KD', voice: '不知道', single: '有对象', play: '猛攻', role: '武将', remark: '' },
+      { no: 23, name: '星陨', category: '魔王', level: '魔王', kd: '4KD', voice: '不知道', single: '单身', play: '老板喜欢的打法', role: '文武双全', remark: '' },
+      { no: 24, name: '谣苏.', category: '魔王', level: '魔王', kd: '4KD', voice: '不知道', single: '单身', play: '缓打慢打有规划的打（老板喜欢别的打法也可以）', role: '文官', remark: '' },
+    ],
     addLabel: '新增打手',
+    fetchRows: fetchPlayers,
+    updateRow: updatePlayer,
+    removeRow: deletePlayer,
+    editFields: [
+      { key: 'name', label: '名字', required: true, placeholder: '名字' },
+      { key: 'category', label: '分类', type: 'select', options: ['魔王', '金牌', '娱乐', '普通打手', '其他'] },
+      { key: 'level', label: '目前水平', placeholder: '如：魔王' },
+      { key: 'kd', label: '目前KD', placeholder: '如：3KD' },
+      { key: 'voice', label: '声线', placeholder: '如：极品青年音' },
+      { key: 'single', label: '单身状态', type: 'select', options: ['单身', '有对象'] },
+      { key: 'play', label: '喜欢的打法', placeholder: '如：欧美' },
+      { key: 'role', label: '文官/武将', type: 'select', options: ['文官', '武将', '文武双全', '其他'] },
+      { key: 'remark', label: '备注', type: 'textarea', placeholder: '备注信息' },
+    ],
   },
   products: {
     title: '商品管理',
     crumb: ['首页', '商品管理'],
-    keyField: 'pid',
+    keyField: 'id',
     fields: [
-      { key: 'pid', label: '商品ID', placeholder: '商品ID' },
+      { key: 'id', label: '商品ID', placeholder: '商品ID' },
       { key: 'name', label: '商品名称', placeholder: '商品名称' },
-      { key: 'category', label: '商品分类', type: 'select', options: ['护航服务', '老板局', '周边商品', '优惠券'] },
+      { key: 'category', label: '商品分类', type: 'select', options: ['手游商品', '端游商品'] },
       { key: 'status', label: '上架状态', type: 'select', options: ['上架', '下架'] },
     ],
     cols: [
-      { key: 'pid', label: '商品ID', width: 100 },
-      { key: 'name', label: '商品名称', width: 230 },
+      { key: 'id', label: '商品ID', width: 100 },
+      { key: 'name', label: '商品名称', width: 260 },
       { key: 'category', label: '分类', width: 110 },
-      { key: 'price', label: '价格', width: 100 },
-      { key: 'stock', label: '库存', width: 90 },
-      { key: 'sales', label: '销量', width: 90 },
+      { key: 'series', label: '套餐系列', width: 140 },
+      { key: 'price', label: '价格', width: 100, render: (r) => (r.price == null ? '面议' : `¥${r.price}`) },
       { key: 'status', label: '状态', width: 90, render: (r) => <Tag text={r.status} /> },
-      { key: 'updatedAt', label: '更新时间', width: 150 },
+      { key: 'updatedAt', label: '更新时间', width: 160 },
     ],
     rows: [],
     addLabel: '新增商品',
+    fetchRows: fetchProducts,
+    removeRow: deleteProduct,
+    createRow: createProduct,
+    toggleStatus: updateProductStatus,
+    addFields: [
+      { key: 'name', label: '商品名称', required: true, placeholder: '如：航天/巴克保底单' },
+      {
+        key: 'category',
+        label: '分类',
+        type: 'select',
+        options: ['手游商品', '端游商品'],
+        required: true,
+        default: '手游商品',
+      },
+      { key: 'series', label: '套餐系列', placeholder: '如：金弹单' },
+      { key: 'price', label: '价格（元）', type: 'number', placeholder: '如：398' },
+      { key: 'image', label: '商品图片', type: 'image' },
+      { key: 'status', label: '状态', type: 'select', options: ['上架', '下架'], default: '上架' },
+      { key: 'description', label: '商品描述', type: 'textarea', placeholder: '保底、规则等说明' },
+    ],
   },
   dispatch: {
     title: '订单派单',
@@ -269,19 +446,26 @@ const PAGES: Record<string, PageDef> = {
     rows: [],
   },
   cards: {
-    title: '客服卡管理',
-    crumb: ['首页', '客服卡管理'],
-    keyField: 'no',
-    fields: [{ key: 'no', label: '卡号', placeholder: '卡号' }],
+    title: '客服管理',
+    crumb: ['首页', '客服管理'],
+    keyField: 'id',
+    fields: [
+      { key: 'id', label: '客服ID', placeholder: '客服ID' },
+      { key: 'name', label: '客服名称', placeholder: '客服名称' },
+      { key: 'phone', label: '联系电话', placeholder: '联系电话' },
+      { key: 'status', label: '在线状态', type: 'select', options: ['在线', '忙碌', '离线'] },
+    ],
     cols: [
-      { key: 'no', label: '卡号', width: 160 },
-      { key: 'bindUser', label: '绑定用户', width: 140 },
-      { key: 'amount', label: '面额', width: 100 },
-      { key: 'left', label: '剩余次数', width: 100 },
-      { key: 'status', label: '状态', width: 100 },
-      { key: 'createdAt', label: '发放时间', width: 150 },
+      { key: 'id', label: '客服ID', width: 100 },
+      { key: 'name', label: '客服名称', width: 130 },
+      { key: 'phone', label: '联系电话', width: 140 },
+      { key: 'shop', label: '所属店铺', width: 180 },
+      { key: 'orders', label: '接待订单', width: 110 },
+      { key: 'status', label: '状态', width: 100, render: (r) => <Tag text={r.status} /> },
+      { key: 'createdAt', label: '创建时间', width: 150 },
     ],
     rows: [],
+    addLabel: '新增客服',
   },
   members: {
     title: '会员商单',
@@ -354,6 +538,30 @@ const PAGES: Record<string, PageDef> = {
     ],
     rows: [],
   },
+  customers: {
+    title: '客户管理',
+    crumb: ['首页', '客户管理'],
+    keyField: 'id',
+    fields: [
+      { key: 'id', label: '客户ID', placeholder: '客户ID' },
+      { key: 'name', label: '客户名称', placeholder: '客户名称' },
+      { key: 'phone', label: '手机号', placeholder: '手机号' },
+      { key: 'level', label: '客户等级', type: 'select', options: ['普通客户', 'VIP客户', '大客户'] },
+    ],
+    cols: [
+      { key: 'id', label: '客户ID', width: 100 },
+      { key: 'name', label: '客户名称', width: 140 },
+      { key: 'phone', label: '手机号', width: 140 },
+      { key: 'level', label: '客户等级', width: 110 },
+      { key: 'shop', label: '所属店铺', width: 180 },
+      { key: 'orders', label: '订单数', width: 90 },
+      { key: 'total', label: '累计消费', width: 120 },
+      { key: 'createdAt', label: '加入时间', width: 150 },
+      { key: 'status', label: '状态', width: 100 },
+    ],
+    rows: [],
+    addLabel: '新增客户',
+  },
 }
 
 /* -------------------------------- sidebar -------------------------------- */
@@ -379,11 +587,12 @@ const MENU: MenuNode[] = [
   { key: 'games', label: '游戏订单', icon: 'game' },
   { key: 'players', label: '俱乐部打手', icon: 'player' },
   { key: 'products', label: '商品管理', icon: 'product' },
-  { key: 'cards', label: '客服卡管理', icon: 'card' },
+  { key: 'cards', label: '客服管理', icon: 'card' },
   { key: 'members', label: '会员商单', icon: 'member' },
   { key: 'stats', label: '统计管理', icon: 'chart' },
   { key: 'shops', label: '店铺管理', icon: 'store' },
   { key: 'users', label: '用户管理', icon: 'user' },
+  { key: 'customers', label: '客户管理', icon: 'member' },
 ]
 
 /* ------------------------------- components ------------------------------ */
@@ -445,11 +654,163 @@ function FilterBar({
   )
 }
 
+function AddModal({
+  title,
+  fields,
+  initial,
+  submitText,
+  onSubmit,
+  onClose,
+}: {
+  title: string
+  fields: AddFieldDef[]
+  initial?: Record<string, string>
+  submitText: string
+  onSubmit: (data: Record<string, string>) => Promise<void>
+  onClose: () => void
+}) {
+  const [values, setValues] = useState<Record<string, string>>(() =>
+    Object.fromEntries(fields.map((f) => [f.key, initial?.[f.key] ?? f.default ?? ''])),
+  )
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
+
+  const setValue = (key: string, value: string) => setValues((prev) => ({ ...prev, [key]: value }))
+
+  const handleFile = async (key: string, file?: File | null) => {
+    if (!file) return
+    setError('')
+    setUploading(true)
+    try {
+      const url = await uploadImage(file)
+      setValue(key, url)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '图片上传失败')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const submit = async () => {
+    const missing = fields.find((f) => f.required && !String(values[f.key] ?? '').trim())
+    if (missing) {
+      setError(`请填写${missing.label}`)
+      return
+    }
+    setError('')
+    setSaving(true)
+    try {
+      await onSubmit(values)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '保存失败')
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="modal-mask" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <span>{title}</span>
+          <button className="modal-close" onClick={onClose} aria-label="关闭">
+            ×
+          </button>
+        </div>
+        <div className="modal-body">
+          {fields.map((f) => (
+            <div className="modal-field" key={f.key}>
+              <label>
+                {f.label}
+                {f.required && <i className="required">*</i>}
+              </label>
+              {f.type === 'select' ? (
+                <select value={values[f.key] ?? ''} onChange={(e) => setValue(f.key, e.target.value)}>
+                  {f.options?.map((o) => (
+                    <option key={o} value={o}>
+                      {o}
+                    </option>
+                  ))}
+                </select>
+              ) : f.type === 'textarea' ? (
+                <textarea
+                  rows={3}
+                  value={values[f.key] ?? ''}
+                  placeholder={f.placeholder}
+                  onChange={(e) => setValue(f.key, e.target.value)}
+                />
+              ) : f.type === 'image' ? (
+                <div className="upload-field">
+                  {values[f.key] ? (
+                    <img className="upload-preview" src={values[f.key]} alt="商品图片预览" />
+                  ) : (
+                    <div className="upload-preview upload-empty">暂无图片</div>
+                  )}
+                  <div className="upload-actions">
+                    <label className={`btn upload-btn${uploading ? ' disabled' : ''}`}>
+                      {uploading ? '上传中…' : values[f.key] ? '更换图片' : '上传图片'}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
+                        hidden
+                        disabled={uploading}
+                        onChange={(e) => {
+                          handleFile(f.key, e.target.files?.[0])
+                          e.target.value = ''
+                        }}
+                      />
+                    </label>
+                    {values[f.key] && (
+                      <button type="button" className="btn" onClick={() => setValue(f.key, '')}>
+                        移除
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <input
+                  type={f.type === 'number' ? 'number' : 'text'}
+                  value={values[f.key] ?? ''}
+                  placeholder={f.placeholder}
+                  onChange={(e) => setValue(f.key, e.target.value)}
+                />
+              )}
+            </div>
+          ))}
+          {error && <div className="modal-error">{error}</div>}
+        </div>
+        <div className="modal-foot">
+          <button className="btn" onClick={onClose} disabled={saving}>
+            取消
+          </button>
+          <button className="btn btn-primary" onClick={submit} disabled={saving}>
+            {saving ? '保存中…' : submitText}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function TablePage({ def, notify }: { def: PageDef; notify: (msg: string) => void }) {
   const [values, setValues] = useState<Record<string, string>>({})
   const [query, setQuery] = useState<Record<string, string>>({})
   const [rows, setRows] = useState<Row[]>(def.rows)
   const [selected, setSelected] = useState<string[]>([])
+  const [showAdd, setShowAdd] = useState(false)
+  const [editing, setEditing] = useState<Row | null>(null)
+
+  const load = () => {
+    if (!def.fetchRows) return
+    def.fetchRows()
+      .then((data) => setRows(data))
+      .catch(() => notify('加载失败，请确认后端服务已启动'))
+  }
+
+  useEffect(() => {
+    load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [def])
 
   const filtered = useMemo(() => {
     return rows.filter((row) =>
@@ -483,11 +844,33 @@ function TablePage({ def, notify }: { def: PageDef; notify: (msg: string) => voi
     }
   }
 
-  const removeRow = (row: Row) => {
+  const removeRow = async (row: Row) => {
     const key = String(row[def.keyField])
+    if (def.removeRow) {
+      try {
+        await def.removeRow(row)
+      } catch {
+        notify('删除失败，请稍后重试')
+        return
+      }
+    }
     setRows((prev) => prev.filter((r) => String(r[def.keyField]) !== key))
     setSelected((prev) => prev.filter((k) => k !== key))
     notify(`已删除 ${key}`)
+  }
+
+  const toggleStatus = async (row: Row) => {
+    if (!def.toggleStatus) return
+    const next = row.status === '上架' ? '下架' : '上架'
+    const key = String(row[def.keyField])
+    try {
+      await def.toggleStatus(row, next)
+    } catch {
+      notify('操作失败，请稍后重试')
+      return
+    }
+    setRows((prev) => prev.map((r) => (String(r[def.keyField]) === key ? { ...r, status: next } : r)))
+    notify(`已${next}：${row.name ?? key}`)
   }
 
   return (
@@ -495,7 +878,14 @@ function TablePage({ def, notify }: { def: PageDef; notify: (msg: string) => voi
       <FilterBar
         fields={def.fields}
         values={values}
-        onChange={(k, v) => setValues((prev) => ({ ...prev, [k]: v }))}
+        onChange={(k, v) => {
+          setValues((prev) => ({ ...prev, [k]: v }))
+          // 下拉选择（如商品分类）即时生效，无需再点搜索
+          const field = def.fields.find((f) => f.key === k)
+          if (field?.type === 'select') {
+            setQuery((prev) => ({ ...prev, [k]: v }))
+          }
+        }}
         onSearch={() => setQuery(values)}
         onReset={() => {
           setValues({})
@@ -506,10 +896,22 @@ function TablePage({ def, notify }: { def: PageDef; notify: (msg: string) => voi
       <div className="card table-card">
         <div className="table-toolbar">
           <div className="toolbar-left">
-            <button className="btn btn-primary" onClick={() => notify('原型页面：新增功能待接入接口')}>
+            <button
+              className="btn btn-primary"
+              onClick={() => {
+                if (def.createRow && def.addFields) setShowAdd(true)
+                else notify('原型页面：新增功能待接入接口')
+              }}
+            >
               + {def.addLabel ?? '新增'}
             </button>
-            <button className="btn" onClick={() => notify('列表已刷新')}>
+            <button
+              className="btn"
+              onClick={() => {
+                if (def.fetchRows) load()
+                notify('列表已刷新')
+              }}
+            >
               刷新
             </button>
           </div>
@@ -556,6 +958,22 @@ function TablePage({ def, notify }: { def: PageDef; notify: (msg: string) => voi
                           详情
                         </a>
                         <span className="op-divider" />
+                        {def.toggleStatus && (
+                          <>
+                            <a className="link" onClick={() => toggleStatus(row)}>
+                              {row.status === '上架' ? '下架' : '上架'}
+                            </a>
+                            <span className="op-divider" />
+                          </>
+                        )}
+                        {def.updateRow && def.editFields && (
+                          <>
+                            <a className="link" onClick={() => setEditing(row)}>
+                              编辑
+                            </a>
+                            <span className="op-divider" />
+                          </>
+                        )}
                         <a className="link link-danger" onClick={() => removeRow(row)}>
                           删除
                         </a>
@@ -581,6 +999,37 @@ function TablePage({ def, notify }: { def: PageDef; notify: (msg: string) => voi
           </div>
         </div>
       </div>
+
+      {showAdd && def.createRow && def.addFields && (
+        <AddModal
+          title={def.addLabel ?? '新增'}
+          fields={def.addFields}
+          submitText="保存并同步"
+          onClose={() => setShowAdd(false)}
+          onSubmit={async (data) => {
+            await def.createRow!(data)
+            setShowAdd(false)
+            load()
+            notify('新增成功，已同步到小程序')
+          }}
+        />
+      )}
+
+      {editing && def.updateRow && def.editFields && (
+        <AddModal
+          title={`编辑：${editing.name ?? ''}`}
+          fields={def.editFields}
+          initial={Object.fromEntries(def.editFields.map((f) => [f.key, String(editing[f.key] ?? '')]))}
+          submitText="保存修改"
+          onClose={() => setEditing(null)}
+          onSubmit={async (data) => {
+            await def.updateRow!(editing, data)
+            setEditing(null)
+            load()
+            notify('修改已保存')
+          }}
+        />
+      )}
     </div>
   )
 }

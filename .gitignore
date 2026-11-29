@@ -5,3 +5,5 @@ dist/
 .trae-html-share-packages/
 *.log
 .DS_Store
+admin/server/data/
+admin/server/uploads/

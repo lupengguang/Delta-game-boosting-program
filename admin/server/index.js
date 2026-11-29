@@ -1,0 +1,450 @@
+import http from 'node:http'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { DatabaseSync } from 'node:sqlite'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const DATA_DIR = path.join(__dirname, 'data')
+const DB_FILE = path.join(DATA_DIR, 'admin.db')
+const UPLOAD_DIR = path.join(__dirname, 'uploads')
+const SEED_FILE = path.join(__dirname, 'seed', 'products.json')
+const PORT = Number(process.env.PORT || 3001)
+
+fs.mkdirSync(DATA_DIR, { recursive: true })
+fs.mkdirSync(UPLOAD_DIR, { recursive: true })
+const db = new DatabaseSync(DB_FILE)
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS products (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    series TEXT DEFAULT '',
+    price REAL,
+    stock INTEGER DEFAULT 0,
+    sales INTEGER DEFAULT 0,
+    status TEXT DEFAULT '上架',
+    image TEXT DEFAULT '',
+    description TEXT DEFAULT '',
+    world TEXT DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+`)
+
+const now = () => {
+  const d = new Date()
+  const p = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+}
+
+const count = db.prepare('SELECT COUNT(*) AS n FROM products').get().n
+if (count === 0 && fs.existsSync(SEED_FILE)) {
+  const seed = JSON.parse(fs.readFileSync(SEED_FILE, 'utf8'))
+  const insert = db.prepare(`
+    INSERT INTO products (id, name, category, series, price, stock, sales, status, image, description, world, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `)
+  const ts = now()
+  db.exec('BEGIN')
+  for (const p of seed) {
+    insert.run(
+      p.id,
+      p.name,
+      p.platform,
+      p.series || '',
+      p.price ?? null,
+      0,
+      0,
+      '上架',
+      p.image || '',
+      p.desc || '',
+      p.world || '',
+      ts,
+      ts,
+    )
+  }
+  db.exec('COMMIT')
+  console.log(`[db] 已导入 ${seed.length} 条小程序商品`)
+}
+
+/* ------------------------------ 俱乐部打手 ------------------------------ */
+
+const PLAYER_SEED_FILE = path.join(__dirname, 'seed', 'players.json')
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS players (
+    no INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    category TEXT DEFAULT '',
+    level TEXT DEFAULT '',
+    kd TEXT DEFAULT '',
+    voice TEXT DEFAULT '',
+    single TEXT DEFAULT '',
+    play TEXT DEFAULT '',
+    role TEXT DEFAULT '',
+    remark TEXT DEFAULT '',
+    updated_at TEXT NOT NULL
+  );
+`)
+
+const playerCount = db.prepare('SELECT COUNT(*) AS n FROM players').get().n
+if (playerCount === 0 && fs.existsSync(PLAYER_SEED_FILE)) {
+  const seed = JSON.parse(fs.readFileSync(PLAYER_SEED_FILE, 'utf8'))
+  const insert = db.prepare(`
+    INSERT INTO players (no, name, category, level, kd, voice, single, play, role, remark, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `)
+  const ts = now()
+  db.exec('BEGIN')
+  for (const p of seed) {
+    insert.run(p.no, p.name, p.category || '', p.level || '', p.kd || '', p.voice || '', p.single || '', p.play || '', p.role || '', p.remark || '', ts)
+  }
+  db.exec('COMMIT')
+  console.log(`[db] 已导入 ${seed.length} 位打手`)
+}
+
+const toPlayer = (r) => ({
+  no: r.no,
+  name: r.name,
+  category: r.category,
+  level: r.level,
+  kd: r.kd,
+  voice: r.voice,
+  single: r.single,
+  play: r.play,
+  role: r.role,
+  remark: r.remark,
+  updatedAt: r.updated_at,
+})
+
+const toRow = (r) => ({
+  id: r.id,
+  name: r.name,
+  category: r.category,
+  series: r.series,
+  price: r.price,
+  stock: r.stock,
+  sales: r.sales,
+  status: r.status,
+  image: r.image,
+  description: r.description,
+  world: r.world,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+})
+
+const send = (res, code, payload) => {
+  res.writeHead(code, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+  })
+  res.end(code === 204 ? '' : JSON.stringify(payload))
+}
+
+const readBody = (req, limit = 1e6) =>
+  new Promise((resolve, reject) => {
+    let raw = ''
+    req.on('data', (c) => {
+      raw += c
+      if (raw.length > limit) reject(new Error('请求体过大'))
+    })
+    req.on('end', () => {
+      if (!raw) return resolve({})
+      try {
+        resolve(JSON.parse(raw))
+      } catch {
+        reject(new Error('JSON 解析失败'))
+      }
+    })
+    req.on('error', reject)
+  })
+
+const nextId = () => {
+  const rows = db.prepare('SELECT id FROM products').all()
+  let max = 0
+  for (const r of rows) {
+    const n = Number(String(r.id).replace(/\D/g, ''))
+    if (n > max) max = n
+  }
+  return 'SP' + String(max + 1).padStart(4, '0')
+}
+
+/* ------------------------- 商品列表与实时推送 ------------------------- */
+
+const listProducts = (category = '', keyword = '') => {
+  let sql = 'SELECT * FROM products WHERE 1=1'
+  const params = []
+  if (category) {
+    sql += ' AND category = ?'
+    params.push(category)
+  }
+  if (keyword) {
+    sql += ' AND (name LIKE ? OR series LIKE ? OR id LIKE ?)'
+    params.push(`%${keyword}%`, `%${keyword}%`, `%${keyword}%`)
+  }
+  sql += ' ORDER BY category DESC, series ASC, price ASC, id ASC'
+  return db.prepare(sql).all(...params).map(toRow)
+}
+
+const sseClients = new Set()
+
+// 向所有订阅端推送最新商品全量数据
+const broadcastProducts = () => {
+  if (sseClients.size === 0) return
+  const payload = JSON.stringify({ data: listProducts() })
+  for (const res of sseClients) {
+    try {
+      res.write(`event: products\ndata: ${payload}\n\n`)
+    } catch {
+      sseClients.delete(res)
+    }
+  }
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host}`)
+  const { pathname } = url
+
+  if (req.method === 'OPTIONS') return send(res, 204, null)
+
+  try {
+    if (pathname === '/api/health' && req.method === 'GET') {
+      return send(res, 200, { ok: true, count: db.prepare('SELECT COUNT(*) AS n FROM products').get().n })
+    }
+
+    if (pathname === '/api/products' && req.method === 'GET') {
+      const category = url.searchParams.get('category') || ''
+      const keyword = url.searchParams.get('keyword') || ''
+      const rows = listProducts(category, keyword)
+      return send(res, 200, { data: rows, total: rows.length })
+    }
+
+    // SSE：商品变更实时推送（管理端 / 小程序同步）
+    if (pathname === '/api/products/stream' && req.method === 'GET') {
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+        'Access-Control-Allow-Origin': '*',
+      })
+      res.write('retry: 3000\n\n')
+      res.write(`event: products\ndata: ${JSON.stringify({ data: listProducts() })}\n\n`)
+      sseClients.add(res)
+      const timer = setInterval(() => {
+        try {
+          res.write(': ping\n\n')
+        } catch {
+          /* ignore */
+        }
+      }, 25000)
+      req.on('close', () => {
+        clearInterval(timer)
+        sseClients.delete(res)
+      })
+      return
+    }
+
+    // 商品图片上传（base64 -> 保存到 server/uploads）
+    if (pathname === '/api/upload' && req.method === 'POST') {
+      const body = await readBody(req, 10e6)
+      const matched = /^data:(image\/(?:png|jpeg|jpg|gif|webp|svg\+xml));base64,([A-Za-z0-9+/=]+)$/.exec(
+        body.dataUrl || '',
+      )
+      if (!matched) return send(res, 400, { error: '仅支持 png / jpg / gif / webp / svg 图片' })
+      const extMap = {
+        'image/png': 'png',
+        'image/jpeg': 'jpg',
+        'image/jpg': 'jpg',
+        'image/gif': 'gif',
+        'image/webp': 'webp',
+        'image/svg+xml': 'svg',
+      }
+      const buf = Buffer.from(matched[2], 'base64')
+      if (buf.length > 5 * 1024 * 1024) return send(res, 400, { error: '图片不能超过 5MB' })
+      const base =
+        String(body.name || 'img')
+          .replace(/\.[^.]+$/, '')
+          .replace(/[^\w\u4e00-\u9fa5-]+/g, '_')
+          .slice(0, 40) || 'img'
+      const filename = `${base}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${extMap[matched[1]]}`
+      fs.writeFileSync(path.join(UPLOAD_DIR, filename), buf)
+      return send(res, 200, { url: `/uploads/${filename}` })
+    }
+
+    // 输出已上传图片
+    if (pathname.startsWith('/uploads/') && req.method === 'GET') {
+      const file = path.join(UPLOAD_DIR, path.basename(pathname))
+      if (!fs.existsSync(file)) return send(res, 404, { error: '文件不存在' })
+      const ext = path.extname(file).slice(1).toLowerCase()
+      const type =
+        { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' }[
+          ext
+        ] || 'application/octet-stream'
+      res.writeHead(200, {
+        'Content-Type': type,
+        'Content-Length': fs.statSync(file).size,
+        'Access-Control-Allow-Origin': '*',
+        'Cache-Control': 'public, max-age=31536000',
+      })
+      return fs.createReadStream(file).pipe(res)
+    }
+
+    if (pathname === '/api/products' && req.method === 'POST') {
+      const body = await readBody(req, 10e6)
+      if (!body.name) return send(res, 400, { error: '商品名称不能为空' })
+      const ts = now()
+      const id = body.id || nextId()
+      db.prepare(`
+        INSERT INTO products (id, name, category, series, price, stock, sales, status, image, description, world, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        id,
+        body.name,
+        body.category || '手游商品',
+        body.series || '',
+        body.price ?? null,
+        body.stock ?? 0,
+        body.sales ?? 0,
+        body.status || '上架',
+        body.image || '',
+        body.description || '',
+        body.world || '',
+        ts,
+        ts,
+      )
+      const row = db.prepare('SELECT * FROM products WHERE id = ?').get(id)
+      broadcastProducts()
+      return send(res, 201, { data: toRow(row) })
+    }
+
+    const match = pathname.match(/^\/api\/products\/([^/]+)$/)
+    if (match) {
+      const id = decodeURIComponent(match[1])
+      if (req.method === 'DELETE') {
+        const info = db.prepare('DELETE FROM products WHERE id = ?').run(id)
+        if (info.changes === 0) return send(res, 404, { error: '商品不存在' })
+        broadcastProducts()
+        return send(res, 200, { ok: true })
+      }
+      if (req.method === 'PUT') {
+        const body = await readBody(req)
+        const old = db.prepare('SELECT * FROM products WHERE id = ?').get(id)
+        if (!old) return send(res, 404, { error: '商品不存在' })
+        db.prepare(`
+          UPDATE products SET name=?, category=?, series=?, price=?, stock=?, sales=?, status=?, image=?, description=?, world=?, updated_at=?
+          WHERE id=?
+        `).run(
+          body.name ?? old.name,
+          body.category ?? old.category,
+          body.series ?? old.series,
+          body.price ?? old.price,
+          body.stock ?? old.stock,
+          body.sales ?? old.sales,
+          body.status ?? old.status,
+          body.image ?? old.image,
+          body.description ?? old.description,
+          body.world ?? old.world,
+          now(),
+          id,
+        )
+        const updated = toRow(db.prepare('SELECT * FROM products WHERE id = ?').get(id))
+        broadcastProducts()
+        return send(res, 200, { data: updated })
+      }
+    }
+
+    // 俱乐部打手：列表 / 编辑 / 删除
+    if (pathname === '/api/players' && req.method === 'GET') {
+      const rows = db.prepare('SELECT * FROM players ORDER BY no ASC').all().map(toPlayer)
+      return send(res, 200, { data: rows, total: rows.length })
+    }
+
+    const playerMatch = pathname.match(/^\/api\/players\/(\d+)$/)
+    if (playerMatch) {
+      const no = Number(playerMatch[1])
+      if (req.method === 'DELETE') {
+        const info = db.prepare('DELETE FROM players WHERE no = ?').run(no)
+        if (info.changes === 0) return send(res, 404, { error: '打手不存在' })
+        return send(res, 200, { ok: true })
+      }
+      if (req.method === 'PUT') {
+        const body = await readBody(req)
+        const old = db.prepare('SELECT * FROM players WHERE no = ?').get(no)
+        if (!old) return send(res, 404, { error: '打手不存在' })
+        db.prepare(`
+          UPDATE players SET name=?, category=?, level=?, kd=?, voice=?, single=?, play=?, role=?, remark=?, updated_at=?
+          WHERE no=?
+        `).run(
+          body.name ?? old.name,
+          body.category ?? old.category,
+          body.level ?? old.level,
+          body.kd ?? old.kd,
+          body.voice ?? old.voice,
+          body.single ?? old.single,
+          body.play ?? old.play,
+          body.role ?? old.role,
+          body.remark ?? old.remark,
+          now(),
+          no,
+        )
+        return send(res, 200, { data: toPlayer(db.prepare('SELECT * FROM players WHERE no = ?').get(no)) })
+      }
+    }
+
+    return send(res, 404, { error: '接口不存在' })
+  } catch (err) {
+    return send(res, 500, { error: err.message || '服务器内部错误' })
+  }
+})
+
+/* --------------------- 同时托管小程序静态前端（根目录） --------------------- */
+
+const ROOT_DIR = path.resolve(__dirname, '..', '..')
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+}
+
+const staticServer = http.createServer((req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host}`)
+  let pathname = decodeURIComponent(url.pathname)
+  if (pathname === '/' || pathname === '') pathname = '/index.html'
+  const isUpload = pathname.startsWith('/uploads/')
+  const filePath = isUpload
+    ? path.join(UPLOAD_DIR, path.basename(pathname))
+    : path.join(ROOT_DIR, path.normalize(pathname))
+  const baseDir = isUpload ? UPLOAD_DIR : ROOT_DIR
+  if (!filePath.startsWith(baseDir)) return send(res, 403, { error: '禁止访问' })
+  fs.stat(filePath, (err, stat) => {
+    if (err || !stat.isFile()) return send(res, 404, { error: '文件不存在' })
+    res.writeHead(200, {
+      'Content-Type': MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
+      'Content-Length': stat.size,
+      'Access-Control-Allow-Origin': '*',
+    })
+    fs.createReadStream(filePath).pipe(res)
+  })
+})
+
+staticServer.listen(PORT + 1, () => {
+  console.log(`[static] 小程序前端: http://localhost:${PORT + 1}/`)
+})
+
+server.listen(PORT, () => {
+  console.log(`[server] 管理端接口已启动: http://localhost:${PORT}`)
+})
