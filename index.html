@@ -1042,18 +1042,31 @@
   }
   .bl-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 16px 100px;scrollbar-width:none}
   .bl-scroll::-webkit-scrollbar{display:none}
-  .bl-list{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 16px 34px -30px rgba(30,30,70,.55)}
-  .bl-row{display:flex;align-items:center;gap:12px;padding:13px 15px;transition:background .25s}
-  .bl-row + .bl-row{border-top:1px solid #f6f2e9}
-  .bl-row:hover{background:#fdf9f2}
-  .bl-name{flex:1;min-width:0;font-size:11.5px;font-weight:800;color:#241708;line-height:1.35;word-break:break-word}
-  .bl-cat{flex:0 0 auto;font-size:8px;font-weight:900;letter-spacing:.04em;padding:3px 8px;border-radius:8px;background:rgba(232,139,42,.12);color:#B85408;white-space:nowrap}
+  .bl-list{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  .bl-card{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+    min-height:98px;padding:14px 7px 12px;text-align:center;
+    background:#fff;border:1px solid rgba(232,139,42,.22);border-radius:14px;
+    box-shadow:0 12px 24px -22px rgba(60,40,10,.5);
+    transition:transform .25s,box-shadow .25s,border-color .25s;
+  }
+  .bl-card:hover{transform:translateY(-2px);border-color:rgba(210,97,14,.5);box-shadow:0 18px 28px -22px rgba(60,40,10,.55)}
+  .bl-name{
+    width:100%;font-size:10px;font-weight:800;color:#241708;line-height:1.4;word-break:break-word;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .bl-cat{flex:0 0 auto;font-size:7.5px;font-weight:900;letter-spacing:.04em;padding:3px 8px;border-radius:8px;background:rgba(232,139,42,.12);color:#B85408;white-space:nowrap}
   .bl-cat.c1{background:rgba(139,92,246,.12);color:#6D4BD8}
   .bl-cat.c2{background:rgba(240,161,58,.16);color:#C77A12}
   .bl-cat.c3{background:rgba(236,72,153,.12);color:#C0267B}
   .bl-cat.c4{background:rgba(14,147,171,.12);color:#086B7D}
   .bl-cat.c5{background:rgba(120,120,140,.12);color:#6B6B7A}
-  .bl-empty{padding:30px 12px;text-align:center;color:#a4a1b5;font-size:9.5px;line-height:1.7}
+  .bl-empty{grid-column:1/-1;padding:30px 12px;text-align:center;color:#a4a1b5;font-size:9.5px;line-height:1.7}
+  @media (max-width:360px){
+    .bl-list{gap:7px}
+    .bl-card{min-height:92px;padding:12px 5px 10px;border-radius:12px}
+    .bl-name{font-size:9.5px}
+  }
 
   /* 后台商品：管理端实时同步 */
   .ap-sec{padding:2px 0 14px}
@@ -8499,7 +8512,7 @@
       return;
     }
     boosterListEl.innerHTML = list.map(p =>
-      '<div class="bl-row"><span class="bl-name">' + escHtml(p.name) + '</span><span class="bl-cat ' + boosterCatClass(p.category) + '">' + escHtml(p.category) + '</span></div>'
+      '<div class="bl-card"><span class="bl-name">' + escHtml(p.name) + '</span><span class="bl-cat ' + boosterCatClass(p.category) + '">' + escHtml(p.category) + '</span></div>'
     ).join('');
   }
   function setBoosterSync(text, ok){
