@@ -9545,6 +9545,7 @@
     boosterTabs.forEach(t=>t.classList.toggle('active', t.dataset.btab === name));
     const target = boosterPanels.find(p=>p.dataset.bpanel === name);
     if(target) target.scrollTop = 0;
+    if(name === 'hall' || name === 'orders' || name === 'home') refreshBoosterOrders();
   }
   function setBoosterMode(on){
     app.classList.toggle('booster-mode', !!on);
@@ -9739,6 +9740,7 @@
   refreshBoosterOrders();
   connectBoosterOrderStream();
   setInterval(refreshBoosterOrders, 30000);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) refreshBoosterOrders(); });
   if(boosterLogged) setBoosterMode(true);
 
   /* ================= 语言（26 种） ================= */

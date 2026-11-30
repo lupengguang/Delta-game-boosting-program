@@ -169,6 +169,14 @@ db.exec(`
 if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === 'platform')) {
   db.exec("ALTER TABLE orders ADD COLUMN platform TEXT DEFAULT ''")
 }
+// 历史订单补平台：航天一日游等端游玩法记为端游，其余记为手游
+db.exec(`
+  UPDATE orders SET platform = CASE
+    WHEN service LIKE '%航天一日游%' OR address LIKE '%端游%' THEN '端游'
+    ELSE '手游'
+  END
+  WHERE platform IS NULL OR platform = ''
+`)
 
 const toOrder = (r) => ({
   id: r.id,
