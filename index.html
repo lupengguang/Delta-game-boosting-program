@@ -1044,13 +1044,21 @@
   .bl-scroll::-webkit-scrollbar{display:none}
   .bl-list{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
   .bl-card{
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
-    min-height:98px;padding:14px 7px 12px;text-align:center;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+    min-height:98px;padding:12px 7px 11px;text-align:center;
     background:#fff;border:1px solid rgba(232,139,42,.22);border-radius:14px;
     box-shadow:0 12px 24px -22px rgba(60,40,10,.5);
     transition:transform .25s,box-shadow .25s,border-color .25s;
   }
   .bl-card:hover{transform:translateY(-2px);border-color:rgba(210,97,14,.5);box-shadow:0 18px 28px -22px rgba(60,40,10,.55)}
+  .bl-avatar{
+    width:48px;height:48px;border-radius:50%;overflow:hidden;flex:0 0 auto;
+    display:grid;place-items:center;
+    background:linear-gradient(150deg,#FFEBD6,#FFD3B4);
+    color:#B85408;font-size:15px;font-weight:900;letter-spacing:.02em;
+    border:2px solid #fff;box-shadow:0 8px 16px -12px rgba(156,71,6,.75);
+  }
+  .bl-avatar img{width:100%;height:100%;object-fit:cover;display:block}
   .bl-name{
     width:100%;font-size:10px;font-weight:800;color:#241708;line-height:1.4;word-break:break-word;
     display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
@@ -1064,7 +1072,8 @@
   .bl-empty{grid-column:1/-1;padding:30px 12px;text-align:center;color:#a4a1b5;font-size:9.5px;line-height:1.7}
   @media (max-width:360px){
     .bl-list{gap:7px}
-    .bl-card{min-height:92px;padding:12px 5px 10px;border-radius:12px}
+    .bl-card{min-height:92px;padding:10px 5px 9px;border-radius:12px;gap:6px}
+    .bl-avatar{width:42px;height:42px;font-size:13px}
     .bl-name{font-size:9.5px}
   }
 
@@ -8593,6 +8602,14 @@
     {name:'谣苏.',category:'魔王'}
   ];
   const BOOSTER_CAT_ORDER = ['魔王','金牌','娱乐','普通打手'];
+  /* 打手头像：按名称匹配 assets 中的头像文件 */
+  const BOOSTER_AVATARS = {
+    '阿澈': 'assets/阿澈.jpeg',
+    '江北': 'assets/江北.jpeg',
+    '荷': 'assets/荷.png',
+    '大大怪 小菜（老菜）': 'assets/大大怪 小菜（老菜）.jpeg',
+    '渐欲': 'assets/渐欲.jpeg'
+  };
   let boosterPlayers = BOOSTER_FALLBACK.slice();
   let boosterCatFilter = 'all';
   let boosterLive = false;
@@ -8631,9 +8648,17 @@
       boosterListEl.innerHTML = '<div class="bl-empty">暂无打手数据</div>';
       return;
     }
-    boosterListEl.innerHTML = list.map(p =>
-      '<div class="bl-card"><span class="bl-name">' + escHtml(p.name) + '</span><span class="bl-cat ' + boosterCatClass(p.category) + '">' + escHtml(p.category) + '</span></div>'
-    ).join('');
+    boosterListEl.innerHTML = list.map(p => {
+      const avatar = BOOSTER_AVATARS[p.name];
+      const raw = String(p.name || '').trim();
+      const initial = /^[（(]/.test(raw) ? '打' : (raw.charAt(0) || '打');
+      const avatarHtml = avatar
+        ? '<span class="bl-avatar"><img src="' + encodeURI(avatar) + '" alt="' + escHtml(p.name) + '" loading="lazy"></span>'
+        : '<span class="bl-avatar">' + escHtml(initial) + '</span>';
+      return '<div class="bl-card">' + avatarHtml +
+        '<span class="bl-name">' + escHtml(p.name) + '</span>' +
+        '<span class="bl-cat ' + boosterCatClass(p.category) + '">' + escHtml(p.category) + '</span></div>';
+    }).join('');
   }
   function setBoosterSync(text, ok){
     if(!blSyncEl) return;
