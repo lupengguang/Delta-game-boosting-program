@@ -235,6 +235,33 @@ const deletePlayer = async (row: Row) => {
   if (!res.ok) throw new Error('删除失败')
 }
 
+const fetchOrders = async (): Promise<Row[]> => {
+  const res = await fetch('/api/orders')
+  if (!res.ok) throw new Error('接口请求失败')
+  return (await res.json()).data
+}
+
+const updateOrder = async (row: Row, data: Record<string, string>) => {
+  const res = await fetch(`/api/orders/${Number(row.id)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      status: data.status,
+      player: data.player,
+      remark: data.remark,
+    }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.error || '保存失败')
+  }
+}
+
+const deleteOrder = async (row: Row) => {
+  const res = await fetch(`/api/orders/${Number(row.id)}`, { method: 'DELETE' })
+  if (!res.ok) throw new Error('删除失败')
+}
+
 const uploadImage = async (file: File): Promise<string> => {
   if (!file.type.startsWith('image/')) throw new Error('请选择图片文件')
   if (file.size > 5 * 1024 * 1024) throw new Error('图片不能超过 5MB')
@@ -287,9 +314,19 @@ const PAGES: Record<string, PageDef> = {
       { key: 'deliverAt', label: '要求送达时间', width: 150 },
       { key: 'coupon', label: '是否使用优惠券', width: 120 },
       { key: 'discount', label: '优惠金额', width: 90 },
+      { key: 'amount', label: '订单金额', width: 90 },
+      { key: 'status', label: '订单状态', width: 100, render: (r) => <Tag text={r.status} /> },
     ],
     rows: [],
     addLabel: '新增订单',
+    fetchRows: fetchOrders,
+    removeRow: deleteOrder,
+    editFields: [
+      { key: 'status', label: '订单状态', type: 'select', options: ['待接单', '进行中', '已完成', '已取消'] },
+      { key: 'player', label: '打手', placeholder: '打手昵称' },
+      { key: 'remark', label: '备注', type: 'textarea', placeholder: '备注信息' },
+    ],
+    updateRow: updateOrder,
   },
   games: {
     title: '游戏订单',

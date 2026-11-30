@@ -135,6 +135,82 @@ const toRow = (r) => ({
   updatedAt: r.updated_at,
 })
 
+/* ------------------------------ 订单同步 ------------------------------ */
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS orders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    no TEXT NOT NULL UNIQUE,
+    order_id TEXT DEFAULT '',
+    shop TEXT DEFAULT '',
+    user_id TEXT DEFAULT '',
+    name TEXT DEFAULT '',
+    phone TEXT DEFAULT '',
+    address TEXT DEFAULT '',
+    detail TEXT DEFAULT '',
+    remark TEXT DEFAULT '',
+    deliver_at TEXT DEFAULT '',
+    coupon TEXT DEFAULT '',
+    discount REAL DEFAULT 0,
+    game TEXT DEFAULT '',
+    service TEXT DEFAULT '',
+    player TEXT DEFAULT '',
+    amount REAL DEFAULT 0,
+    account TEXT DEFAULT '',
+    contact TEXT DEFAULT '',
+    status TEXT DEFAULT '待接单',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+`)
+
+const toOrder = (r) => ({
+  id: r.id,
+  no: r.no,
+  orderId: r.order_id,
+  shop: r.shop,
+  userId: r.user_id,
+  name: r.name,
+  phone: r.phone,
+  address: r.address,
+  detail: r.detail,
+  remark: r.remark,
+  deliverAt: r.deliver_at,
+  coupon: r.coupon,
+  discount: r.discount,
+  game: r.game,
+  service: r.service,
+  player: r.player,
+  amount: r.amount,
+  account: r.account,
+  contact: r.contact,
+  status: r.status,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+})
+
+const makeOrderNo = () => {
+  const d = new Date()
+  const p = (n) => String(n).padStart(2, '0')
+  return (
+    'DF' +
+    d.getFullYear() +
+    p(d.getMonth() + 1) +
+    p(d.getDate()) +
+    p(d.getHours()) +
+    p(d.getMinutes()) +
+    p(d.getSeconds()) +
+    String(Math.floor(Math.random() * 900 + 100))
+  )
+}
+
+const listOrders = (userId = '') => {
+  if (userId) {
+    return db.prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC').all(userId).map(toOrder)
+  }
+  return db.prepare('SELECT * FROM orders ORDER BY id DESC').all().map(toOrder)
+}
+
 const send = (res, code, payload) => {
   res.writeHead(code, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -191,6 +267,7 @@ const listProducts = (category = '', keyword = '') => {
 }
 
 const sseClients = new Set()
+const sseOrderClients = new Set()
 
 // 向所有订阅端推送最新商品全量数据
 const broadcastProducts = () => {
@@ -201,6 +278,19 @@ const broadcastProducts = () => {
       res.write(`event: products\ndata: ${payload}\n\n`)
     } catch {
       sseClients.delete(res)
+    }
+  }
+}
+
+// 向所有订阅端推送最新订单全量数据
+const broadcastOrders = () => {
+  if (sseOrderClients.size === 0) return
+  const payload = JSON.stringify({ data: listOrders() })
+  for (const res of sseOrderClients) {
+    try {
+      res.write(`event: orders\ndata: ${payload}\n\n`)
+    } catch {
+      sseOrderClients.delete(res)
     }
   }
 }
@@ -392,6 +482,124 @@ const server = http.createServer(async (req, res) => {
           no,
         )
         return send(res, 200, { data: toPlayer(db.prepare('SELECT * FROM players WHERE no = ?').get(no)) })
+      }
+    }
+
+    // 订单：小程序下单 -> 后台订单列表
+    if (pathname === '/api/orders' && req.method === 'GET') {
+      const userId = url.searchParams.get('user_id') || ''
+      const status = url.searchParams.get('status') || ''
+      let rows = listOrders(userId)
+      if (status) rows = rows.filter((o) => o.status === status)
+      return send(res, 200, { data: rows, total: rows.length })
+    }
+
+    // SSE：订单变更实时推送
+    if (pathname === '/api/orders/stream' && req.method === 'GET') {
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+        'Access-Control-Allow-Origin': '*',
+      })
+      res.write('retry: 3000\n\n')
+      res.write(`event: orders\ndata: ${JSON.stringify({ data: listOrders() })}\n\n`)
+      sseOrderClients.add(res)
+      const timer = setInterval(() => {
+        try {
+          res.write(': ping\n\n')
+        } catch {
+          /* ignore */
+        }
+      }, 25000)
+      req.on('close', () => {
+        clearInterval(timer)
+        sseOrderClients.delete(res)
+      })
+      return
+    }
+
+    if (pathname === '/api/orders' && req.method === 'POST') {
+      const body = await readBody(req)
+      if (!body.service && !body.detail) return send(res, 400, { error: '订单内容不能为空' })
+      const ts = now()
+      const no = String(body.no || makeOrderNo())
+      const info = db
+        .prepare(
+          `INSERT INTO orders
+            (no, order_id, shop, user_id, name, phone, address, detail, remark, deliver_at, coupon, discount, game, service, player, amount, account, contact, status, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          no,
+          String(body.orderId || ''),
+          String(body.shop || '三角洲大大怪俱乐部'),
+          String(body.userId || ''),
+          String(body.name || ''),
+          String(body.phone || ''),
+          String(body.address || ''),
+          String(body.detail || ''),
+          String(body.remark || ''),
+          String(body.deliverAt || ts),
+          String(body.coupon || '否'),
+          Number(body.discount || 0),
+          String(body.game || '三角洲行动'),
+          String(body.service || ''),
+          String(body.player || ''),
+          Number(body.amount || 0),
+          String(body.account || ''),
+          String(body.contact || ''),
+          String(body.status || '待接单'),
+          ts,
+          ts,
+        )
+      const row = db.prepare('SELECT * FROM orders WHERE id = ?').get(info.lastInsertRowid)
+      broadcastOrders()
+      return send(res, 201, { data: toOrder(row) })
+    }
+
+    const orderMatch = pathname.match(/^\/api\/orders\/(\d+)$/)
+    if (orderMatch) {
+      const id = Number(orderMatch[1])
+      const old = db.prepare('SELECT * FROM orders WHERE id = ?').get(id)
+      if (!old) return send(res, 404, { error: '订单不存在' })
+      if (req.method === 'DELETE') {
+        db.prepare('DELETE FROM orders WHERE id = ?').run(id)
+        broadcastOrders()
+        return send(res, 200, { ok: true })
+      }
+      if (req.method === 'PUT') {
+        const body = await readBody(req)
+        db.prepare(
+          `UPDATE orders SET
+            no=?, order_id=?, shop=?, user_id=?, name=?, phone=?, address=?, detail=?, remark=?, deliver_at=?,
+            coupon=?, discount=?, game=?, service=?, player=?, amount=?, account=?, contact=?, status=?, updated_at=?
+           WHERE id=?`,
+        ).run(
+          body.no ?? old.no,
+          body.orderId ?? old.order_id,
+          body.shop ?? old.shop,
+          body.userId ?? old.user_id,
+          body.name ?? old.name,
+          body.phone ?? old.phone,
+          body.address ?? old.address,
+          body.detail ?? old.detail,
+          body.remark ?? old.remark,
+          body.deliverAt ?? old.deliver_at,
+          body.coupon ?? old.coupon,
+          body.discount ?? old.discount,
+          body.game ?? old.game,
+          body.service ?? old.service,
+          body.player ?? old.player,
+          body.amount ?? old.amount,
+          body.account ?? old.account,
+          body.contact ?? old.contact,
+          body.status ?? old.status,
+          now(),
+          id,
+        )
+        broadcastOrders()
+        return send(res, 200, { data: toOrder(db.prepare('SELECT * FROM orders WHERE id = ?').get(id)) })
       }
     }
 
