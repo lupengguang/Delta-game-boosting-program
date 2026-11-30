@@ -3903,6 +3903,7 @@
     box-shadow:0 16px 34px -30px rgba(30,30,70,.55);transition:transform .25s,box-shadow .25s;
   }
   .bh-order:hover{transform:translateY(-2px);box-shadow:0 20px 36px -26px rgba(60,40,10,.5)}
+  .bh-order[data-oid]{cursor:pointer}
   .bh-order-top{display:flex;align-items:center;gap:8px}
   .bh-plat{font-size:7.5px;font-weight:900;padding:3px 7px;border-radius:7px;background:rgba(14,147,171,.1);color:#086B7D}
   .bh-plat.pc{background:rgba(184,84,8,.12);color:#B85408}
@@ -3966,6 +3967,38 @@
   .btab.active{color:#B85408;font-weight:800}
   .btab.active .bic{background:rgba(232,139,42,.14);transform:translateY(-2px)}
   .btab:hover{color:#B85408}
+
+  /* 打手端订单详情弹层 */
+  .booster-sheet{position:absolute;inset:0;z-index:6;display:none}
+  .booster-sheet.show{display:block}
+  .bs-mask{position:absolute;inset:0;background:rgba(24,16,8,.45);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+  .bs-panel{
+    position:absolute;left:0;right:0;bottom:0;border-radius:20px 20px 0 0;background:#fff;color:#241708;
+    padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+    box-shadow:0 -24px 48px -24px rgba(0,0,0,.45);
+    transform:translateY(100%);transition:transform .35s cubic-bezier(.22,.9,.18,1);
+  }
+  .booster-sheet.show .bs-panel{transform:translateY(0)}
+  .bs-head{display:flex;align-items:flex-start;gap:10px}
+  .bs-head h3{margin:0;font-size:16px;font-weight:900;color:#241708}
+  .bs-head p{margin:4px 0 0;font-size:8.5px;color:#a2907a}
+  .bs-close{
+    margin-left:auto;width:26px;height:26px;border-radius:50%;border:0;background:#f5f1e8;color:#8a755a;
+    font-size:13px;line-height:1;display:grid;place-items:center;cursor:pointer;font-family:inherit;flex:0 0 auto;
+  }
+  .bs-body{margin-top:12px;border-top:1px solid #f5f1e8}
+  .bs-row{display:flex;align-items:flex-start;gap:12px;padding:9px 0;border-bottom:1px solid #f7f3ea;font-size:9.5px}
+  .bs-row span{flex:0 0 72px;color:#a2907a}
+  .bs-row b{flex:1;min-width:0;text-align:right;font-weight:800;color:#241708;line-height:1.5;word-break:break-all}
+  .bs-actions{display:flex;gap:9px;margin-top:14px}
+  .bs-btn{
+    flex:1;appearance:none;border:0;border-radius:13px;padding:12px;font-family:inherit;
+    font-size:10.5px;font-weight:900;cursor:pointer;transition:transform .2s,opacity .2s;
+  }
+  .bs-btn:hover{transform:translateY(-1px)}
+  .bs-btn:disabled{opacity:.55;transform:none;cursor:default}
+  .bs-btn.cancel{background:#f5f1e8;color:#8a755a;border:1px solid #e8dfcf}
+  .bs-btn.done{background:linear-gradient(150deg,#34C46E,#1F9A50);color:#fff;box-shadow:0 12px 22px -14px rgba(31,154,80,.75)}
 
   /* ================= 深色模式 ================= */
   #app.dark{background:#07090e}
@@ -8025,6 +8058,30 @@
         <span>我的</span>
       </button>
     </nav>
+
+    <div class="booster-sheet" id="boosterOrderSheet" aria-hidden="true">
+      <div class="bs-mask" data-bsheet-close></div>
+      <div class="bs-panel" role="dialog" aria-modal="true" aria-label="订单详情">
+        <div class="bs-head">
+          <div><h3>订单详情</h3><p id="bsoNo">—</p></div>
+          <button type="button" class="bs-close" data-bsheet-close aria-label="关闭">✕</button>
+        </div>
+        <div class="bs-body">
+          <div class="bs-row"><span>订单状态</span><b id="bsoStatus">—</b></div>
+          <div class="bs-row"><span>平台 / 区服</span><b id="bsoPlat">—</b></div>
+          <div class="bs-row"><span>订单金额</span><b id="bsoAmount">—</b></div>
+          <div class="bs-row"><span>老板</span><b id="bsoBoss">—</b></div>
+          <div class="bs-row"><span>游戏ID</span><b id="bsoAccount">—</b></div>
+          <div class="bs-row"><span>联系方式</span><b id="bsoContact">—</b></div>
+          <div class="bs-row"><span>备注</span><b id="bsoRemark">—</b></div>
+          <div class="bs-row"><span>下单时间</span><b id="bsoTime">—</b></div>
+        </div>
+        <div class="bs-actions" id="bsoActions">
+          <button type="button" class="bs-btn cancel" id="bsoCancel">取消订单</button>
+          <button type="button" class="bs-btn done" id="bsoDone">订单完成</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="toast" id="toast">已向「别犹豫」发起咨询</div>
@@ -8198,6 +8255,8 @@
       const ls = document.getElementById('loginSheet');
       if(ls && ls.classList.contains('show')){ ls.classList.remove('show'); ls.setAttribute('aria-hidden','true'); return; }
       if(app.classList.contains('welcome-open') || app.classList.contains('gate-open')) return;
+      const bSheet = document.getElementById('boosterOrderSheet');
+      if(bSheet && bSheet.classList.contains('show')){ bSheet.classList.remove('show'); bSheet.setAttribute('aria-hidden','true'); return; }
       if(app.classList.contains('booster-mode')) return;
       if(app.classList.contains('svc-open')){ app.classList.remove('svc-open'); return; }
       if(app.classList.contains('phone-open')){ app.classList.remove('phone-open'); return; }
@@ -9593,7 +9652,7 @@
         '<div class="bh-meta"><span class="bh-price">' + Number(o.amount || 0) + '<i>R</i></span><span class="bh-safe">老板 <b>' + escHtml(o.name || '-') + '</b></span><button type="button" class="bh-accept" data-baccept data-oid="' + o.id + '">接单</button></div>' +
       '</article>';
     }
-    return '<article class="bh-order">' +
+    return '<article class="bh-order" data-oid="' + o.id + '">' +
       '<div class="bh-order-top"><span class="bh-plat' + (isPc ? ' pc' : '') + '">' + (isPc ? '端游' : '手游') + '</span><span class="bh-map">' + escHtml(o.address || '') + '</span><span class="b-ostatus ' + boosterStatusClass(status) + '">' + escHtml(status) + '</span></div>' +
       '<div class="bh-title">' + escHtml(o.service || '订单') + '</div>' +
       '<div class="bh-meta"><span class="bh-price">' + Number(o.amount || 0) + '<i>R</i></span><span class="bh-safe">' + escHtml(o.remark || ('订单号 ' + (o.no || ''))) + '</span></div>' +
@@ -9717,6 +9776,80 @@
       if(bDoneList) bDoneList.style.display = ongoing ? 'none' : '';
     });
   }
+
+  /* 打手端：订单详情与完成/取消 */
+  const boosterOrderSheet = document.getElementById('boosterOrderSheet');
+  const bsoActions = document.getElementById('bsoActions');
+  const bsoDone = document.getElementById('bsoDone');
+  const bsoCancel = document.getElementById('bsoCancel');
+  let bSheetOrder = null;
+
+  function openBoosterOrderSheet(o){
+    if(!boosterOrderSheet || !o) return;
+    bSheetOrder = o;
+    const isPc = o.platform === '端游';
+    const set = (id, val) => {
+      const el = document.getElementById(id);
+      if(el) el.textContent = (val === undefined || val === null || val === '') ? '—' : val;
+    };
+    set('bsoNo', o.no || ('订单 #' + o.id));
+    set('bsoStatus', o.status || '待接单');
+    set('bsoPlat', (isPc ? '端游' : '手游') + (o.address ? ' · ' + o.address : ''));
+    set('bsoAmount', '¥' + Number(o.amount || 0));
+    set('bsoBoss', o.name);
+    set('bsoAccount', o.account);
+    set('bsoContact', o.contact);
+    set('bsoRemark', o.remark);
+    set('bsoTime', o.createdAt);
+    if(bsoActions) bsoActions.style.display = (o.status === '进行中') ? '' : 'none';
+    if(bsoDone) bsoDone.disabled = false;
+    if(bsoCancel) bsoCancel.disabled = false;
+    boosterOrderSheet.classList.add('show');
+    boosterOrderSheet.setAttribute('aria-hidden', 'false');
+  }
+  function closeBoosterOrderSheet(){
+    if(!boosterOrderSheet) return;
+    boosterOrderSheet.classList.remove('show');
+    boosterOrderSheet.setAttribute('aria-hidden', 'true');
+    bSheetOrder = null;
+  }
+  async function updateBoosterOrderStatus(status){
+    if(!bSheetOrder) return;
+    const target = bSheetOrder;
+    if(bsoDone) bsoDone.disabled = true;
+    if(bsoCancel) bsoCancel.disabled = true;
+    try{
+      const res = await fetch(ORDER_API + '/api/orders/' + target.id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: status })
+      });
+      if(!res.ok) throw new Error('bad');
+      closeBoosterOrderSheet();
+      showToast(status === '已完成' ? '订单已完成' : '订单已取消');
+      refreshBoosterOrders();
+    }catch(_){
+      if(bsoDone) bsoDone.disabled = false;
+      if(bsoCancel) bsoCancel.disabled = false;
+      showToast('操作失败，请重试');
+    }
+  }
+  [bOngoingList, bDoneList].forEach(list=>{
+    if(!list) return;
+    list.addEventListener('click', e=>{
+      const card = e.target.closest('.bh-order[data-oid]');
+      if(!card) return;
+      const o = boosterOrders.find(x => String(x.id) === String(card.dataset.oid));
+      if(o) openBoosterOrderSheet(o);
+    });
+  });
+  if(boosterOrderSheet){
+    boosterOrderSheet.querySelectorAll('[data-bsheet-close]').forEach(el=>{
+      el.addEventListener('click', closeBoosterOrderSheet);
+    });
+  }
+  if(bsoDone) bsoDone.addEventListener('click', ()=>updateBoosterOrderStatus('已完成'));
+  if(bsoCancel) bsoCancel.addEventListener('click', ()=>updateBoosterOrderStatus('已取消'));
 
   /* 退出打手端 */
   const boosterLogout = document.getElementById('boosterLogout');
