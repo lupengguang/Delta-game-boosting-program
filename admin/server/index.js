@@ -158,11 +158,17 @@ db.exec(`
     amount REAL DEFAULT 0,
     account TEXT DEFAULT '',
     contact TEXT DEFAULT '',
+    platform TEXT DEFAULT '',
     status TEXT DEFAULT '待接单',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
 `)
+
+// 兼容旧库：补充平台字段
+if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === 'platform')) {
+  db.exec("ALTER TABLE orders ADD COLUMN platform TEXT DEFAULT ''")
+}
 
 const toOrder = (r) => ({
   id: r.id,
@@ -184,6 +190,7 @@ const toOrder = (r) => ({
   amount: r.amount,
   account: r.account,
   contact: r.contact,
+  platform: r.platform,
   status: r.status,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
@@ -527,8 +534,8 @@ const server = http.createServer(async (req, res) => {
       const info = db
         .prepare(
           `INSERT INTO orders
-            (no, order_id, shop, user_id, name, phone, address, detail, remark, deliver_at, coupon, discount, game, service, player, amount, account, contact, status, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            (no, order_id, shop, user_id, name, phone, address, detail, remark, deliver_at, coupon, discount, game, service, player, amount, account, contact, platform, status, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           no,
@@ -549,6 +556,7 @@ const server = http.createServer(async (req, res) => {
           Number(body.amount || 0),
           String(body.account || ''),
           String(body.contact || ''),
+          String(body.platform || ''),
           String(body.status || '待接单'),
           ts,
           ts,
@@ -573,7 +581,7 @@ const server = http.createServer(async (req, res) => {
         db.prepare(
           `UPDATE orders SET
             no=?, order_id=?, shop=?, user_id=?, name=?, phone=?, address=?, detail=?, remark=?, deliver_at=?,
-            coupon=?, discount=?, game=?, service=?, player=?, amount=?, account=?, contact=?, status=?, updated_at=?
+            coupon=?, discount=?, game=?, service=?, player=?, amount=?, account=?, contact=?, platform=?, status=?, updated_at=?
            WHERE id=?`,
         ).run(
           body.no ?? old.no,
@@ -594,6 +602,7 @@ const server = http.createServer(async (req, res) => {
           body.amount ?? old.amount,
           body.account ?? old.account,
           body.contact ?? old.contact,
+          body.platform ?? old.platform,
           body.status ?? old.status,
           now(),
           id,
