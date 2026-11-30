@@ -8672,7 +8672,24 @@
       renderOrders();
     });
   }
+  function connectOrderStream(){
+    if(!window.EventSource) return;
+    try{
+      const es = new EventSource(ORDER_API + '/api/orders/stream');
+      es.addEventListener('orders', ev=>{
+        try{
+          const json = JSON.parse(ev.data);
+          const all = json.data || [];
+          frontOrders = all.filter(o => String(o.userId) === String(ORDER_USER_ID));
+          setOrderSync('实时同步 · ' + frontOrders.length + ' 单', true);
+          renderOrders();
+        }catch(_){}
+      });
+      es.onopen = ()=>setOrderSync('实时同步中', true);
+    }catch(_){}
+  }
   loadOrders();
+  connectOrderStream();
   setInterval(loadOrders, 30000);
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) loadOrders(); });
 
