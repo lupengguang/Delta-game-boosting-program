@@ -9818,15 +9818,17 @@
     const target = bSheetOrder;
     if(bsoDone) bsoDone.disabled = true;
     if(bsoCancel) bsoCancel.disabled = true;
+    const payload = { status: status };
+    if(status === '待接单') payload.player = '';
     try{
       const res = await fetch(ORDER_API + '/api/orders/' + target.id, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: status })
+        body: JSON.stringify(payload)
       });
       if(!res.ok) throw new Error('bad');
       closeBoosterOrderSheet();
-      showToast(status === '已完成' ? '订单已完成' : '订单已取消');
+      showToast(status === '已完成' ? '订单已完成' : '订单已取消，已退回接单大厅');
       refreshBoosterOrders();
     }catch(_){
       if(bsoDone) bsoDone.disabled = false;
@@ -9849,7 +9851,7 @@
     });
   }
   if(bsoDone) bsoDone.addEventListener('click', ()=>updateBoosterOrderStatus('已完成'));
-  if(bsoCancel) bsoCancel.addEventListener('click', ()=>updateBoosterOrderStatus('已取消'));
+  if(bsoCancel) bsoCancel.addEventListener('click', ()=>updateBoosterOrderStatus('待接单'));
 
   /* 退出打手端 */
   const boosterLogout = document.getElementById('boosterLogout');
