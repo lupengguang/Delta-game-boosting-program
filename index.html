@@ -1068,6 +1068,42 @@
     .bl-name{font-size:9.5px}
   }
 
+  /* 订单中心：与后台订单同步 */
+  .orders-body{
+    position:absolute;left:0;right:0;top:120px;bottom:0;
+    display:none;flex-direction:column;overflow:hidden;
+  }
+  #tabPage.olist-on .tp-body{display:none}
+  #tabPage.olist-on .orders-body{display:flex}
+  .ol-top{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 16px 8px}
+  .ol-count{font-size:10px;font-weight:900;color:#241708}
+  .ol-count b{color:#B85408}
+  .ol-sync{font-size:8px;font-weight:800;color:#8a5a2b;background:rgba(255,255,255,.72);border:1px solid rgba(232,139,42,.35);border-radius:999px;padding:4px 9px;white-space:nowrap}
+  .ol-sync.on{color:#1f7a3f;border-color:rgba(31,122,63,.35);background:rgba(31,122,63,.08)}
+  .ol-filters{flex:0 0 auto;display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}
+  .ol-filters::-webkit-scrollbar{display:none}
+  .ol-filters button{
+    flex:0 0 auto;appearance:none;border:1px solid rgba(232,139,42,.35);background:#fff;color:#8a5a2b;
+    font-family:inherit;font-size:9px;font-weight:800;padding:6px 11px;border-radius:999px;cursor:pointer;transition:.25s;
+  }
+  .ol-filters button.on{background:linear-gradient(150deg,#E88B2A,#B85408);border-color:transparent;color:#fff;box-shadow:0 10px 18px -14px rgba(184,84,8,.8)}
+  .ol-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 16px 100px;scrollbar-width:none}
+  .ol-scroll::-webkit-scrollbar{display:none}
+  .ol-list{display:flex;flex-direction:column;gap:9px}
+  .ol-card{background:#fff;border:1px solid rgba(232,139,42,.22);border-radius:14px;padding:12px;box-shadow:0 14px 28px -26px rgba(60,40,10,.5)}
+  .ol-head{display:flex;align-items:center;gap:8px}
+  .ol-no{font-size:8px;color:#a4a1b5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ol-status{margin-left:auto;flex:0 0 auto;font-size:8px;font-weight:900;padding:3px 8px;border-radius:8px;background:rgba(240,161,58,.14);color:#D98A1E}
+  .ol-status.doing{background:rgba(76,141,246,.12);color:#3572D8}
+  .ol-status.done{background:rgba(47,175,106,.12);color:#2FAF6A}
+  .ol-status.cancel{background:rgba(120,120,140,.12);color:#6B6B7A}
+  .ol-title{margin-top:7px;font-size:11.5px;font-weight:900;color:#241708;line-height:1.35}
+  .ol-sub{margin-top:4px;font-size:8.5px;line-height:1.6;color:#8a755a}
+  .ol-foot{display:flex;align-items:flex-end;margin-top:8px;gap:8px}
+  .ol-amount{font-size:15px;font-weight:900;color:#B85408}
+  .ol-time{margin-left:auto;font-size:7.5px;color:#b2a08a}
+  .ol-empty{padding:30px 12px;text-align:center;color:#a4a1b5;font-size:9.5px;line-height:1.7;background:#fff;border-radius:14px}
+
   /* 后台商品：管理端实时同步 */
   .ap-sec{padding:2px 0 14px}
   .ap-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
@@ -4618,6 +4654,25 @@
       </div>
       <div class="bl-scroll">
         <div class="bl-list" id="boosterList"></div>
+      </div>
+    </div>
+
+    <div class="orders-body" id="ordersBody">
+      <div class="ol-top">
+        <div class="ol-count">订单记录 <b id="olCount">0</b> 单</div>
+        <span class="ol-sync" id="olSync">连接中…</span>
+      </div>
+      <div class="ol-filters" id="ordersFilters">
+        <button type="button" class="on" data-ostatus="all">全部</button>
+        <button type="button" data-ostatus="待接单">待接单</button>
+        <button type="button" data-ostatus="进行中">进行中</button>
+        <button type="button" data-ostatus="已完成">已完成</button>
+        <button type="button" data-ostatus="已取消">已取消</button>
+      </div>
+      <div class="ol-scroll">
+        <div class="ol-list" id="ordersList">
+          <div class="ol-empty">暂无订单，去首页下单吧</div>
+        </div>
       </div>
     </div>
   </section>
@@ -8552,6 +8607,112 @@
   setInterval(loadBoosters, 30000);
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) loadBoosters(); });
 
+  /* 订单中心 · 与后台订单同步 */
+  const ORDER_API = PRODUCT_API;
+  const ORDER_USER_ID = '82726165';
+  let frontOrders = [];
+  let orderStatusFilter = 'all';
+  let ordersLoading = false;
+  const ordersListEl = document.getElementById('ordersList');
+  const ordersFiltersEl = document.getElementById('ordersFilters');
+  const olCountEl = document.getElementById('olCount');
+  const olSyncEl = document.getElementById('olSync');
+
+  function orderStatusClass(s){
+    if(s === '已完成') return 'done';
+    if(s === '已取消') return 'cancel';
+    if(s === '进行中') return 'doing';
+    return '';
+  }
+  function renderOrders(){
+    if(!ordersListEl) return;
+    const list = orderStatusFilter === 'all' ? frontOrders : frontOrders.filter(o => o.status === orderStatusFilter);
+    if(olCountEl) olCountEl.textContent = frontOrders.length;
+    if(!list.length){
+      ordersListEl.innerHTML = '<div class="ol-empty">暂无订单，去首页下单吧</div>';
+      return;
+    }
+    ordersListEl.innerHTML = list.map(o=>{
+      const time = String(o.createdAt || '').slice(5, 16);
+      const sub = [o.game || '三角洲行动', o.player || '', o.remark || ''].filter(Boolean).join(' · ');
+      return '<article class="ol-card">' +
+        '<div class="ol-head"><span class="ol-no">' + escHtml(o.no || '') + '</span><span class="ol-status ' + orderStatusClass(o.status) + '">' + escHtml(o.status || '待接单') + '</span></div>' +
+        '<div class="ol-title">' + escHtml(o.service || o.detail || '订单') + '</div>' +
+        '<div class="ol-sub">' + escHtml(sub) + '</div>' +
+        '<div class="ol-foot"><span class="ol-amount">¥' + Number(o.amount || 0) + '</span><span class="ol-time">' + escHtml(time) + '</span></div>' +
+      '</article>';
+    }).join('');
+  }
+  function setOrderSync(text, ok){
+    if(!olSyncEl) return;
+    olSyncEl.textContent = text;
+    olSyncEl.classList.toggle('on', !!ok);
+  }
+  async function loadOrders(){
+    if(ordersLoading) return;
+    ordersLoading = true;
+    try{
+      const res = await fetch(ORDER_API + '/api/orders?user_id=' + encodeURIComponent(ORDER_USER_ID), { cache:'no-store' });
+      if(!res.ok) throw new Error('bad');
+      const json = await res.json();
+      frontOrders = json.data || [];
+      setOrderSync('已同步 ' + frontOrders.length + ' 单', true);
+    }catch(e){
+      setOrderSync('未连接后台', false);
+    }
+    ordersLoading = false;
+    renderOrders();
+  }
+  if(ordersFiltersEl){
+    ordersFiltersEl.addEventListener('click', e=>{
+      const btn = e.target.closest('[data-ostatus]');
+      if(!btn) return;
+      orderStatusFilter = btn.dataset.ostatus;
+      ordersFiltersEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
+      renderOrders();
+    });
+  }
+  loadOrders();
+  setInterval(loadOrders, 30000);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) loadOrders(); });
+
+  function submitFrontOrder(){
+    if(!currentOrder || !currentOrder.name) return;
+    const totalRaw = co.total ? co.total.textContent.replace(/[^\d.]/g,'') : '0';
+    const amount = Number(totalRaw || 0);
+    const d = new Date();
+    const p = n => String(n).padStart(2,'0');
+    const createdAt = d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+    const account = co.account ? co.account.value.trim() : '';
+    const contact = co.contact ? co.contact.value.trim() : '';
+    const note = co.note ? co.note.value.trim() : '';
+    const payload = {
+      orderId: String(Date.now()),
+      shop: '三角洲大大怪俱乐部',
+      userId: ORDER_USER_ID,
+      name: profNick || '哈夫克干员',
+      phone: contact,
+      address: (currentOrder.server || '微信区') + ' · 三角洲行动',
+      detail: currentOrder.name + ' ×' + currentOrder.qty + ' · ' + currentOrder.booster,
+      remark: [note, account ? '游戏ID:' + account : ''].filter(Boolean).join(' · '),
+      deliverAt: createdAt,
+      coupon: '否',
+      discount: 0,
+      game: '三角洲行动',
+      service: currentOrder.name,
+      player: currentOrder.booster,
+      amount: amount,
+      account: account,
+      contact: contact,
+      status: '待接单'
+    };
+    fetch(ORDER_API + '/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(()=>{ setTimeout(loadOrders, 400); }).catch(()=>{});
+  }
+
   function setTab(name){
     tabs.forEach(t=>t.classList.toggle('active', t.dataset.tab === name));
     if(name === 'home'){
@@ -8567,10 +8728,13 @@
     app.classList.remove('profile-open');
     const isCategory = name === 'category';
     const isBoosterTab = name === 'booster';
+    const isOrdersTab = name === 'orders';
     document.getElementById('tabPage').classList.toggle('cat-on', isCategory);
     document.getElementById('tabPage').classList.toggle('blist-on', isBoosterTab);
+    document.getElementById('tabPage').classList.toggle('olist-on', isOrdersTab);
     if(isCategory && !document.getElementById('categoryTabs').children.length) buildCategory();
     if(isBoosterTab) renderBoosters();
+    if(isOrdersTab){ renderOrders(); loadOrders(); }
     const meta = tabMeta[name];
     const metaName = tr(meta.name);
     tpTitle.textContent = metaName;
@@ -9008,6 +9172,7 @@
     payDone.addEventListener('click', ()=>{
       closePay();
       app.classList.remove('checkout-open','order-open');
+      submitFrontOrder();
       const ordersTab = document.querySelector('.tab[data-tab="orders"]');
       if(ordersTab) ordersTab.click();
       showToast('支付成功，订单已提交');
