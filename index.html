@@ -3322,6 +3322,44 @@
   }
   .mem-hero-btn:hover{transform:translateY(-2px);box-shadow:0 0 26px rgba(139,92,246,.55);filter:brightness(1.06)}
 
+  /* 会员等级换色：英雄卡片配色随所选等级切换（白银→黄金→铂金→钻石→星耀→王者） */
+  .mem-hero.tier-1{background:linear-gradient(150deg,#3b2d12,#1b1408 74%);box-shadow:0 22px 44px -26px rgba(90,62,10,.85)}
+  .mem-hero.tier-1::after{background:radial-gradient(circle,rgba(232,180,74,.3),transparent 68%)}
+  .mem-hero.tier-1 .mem-hero-crown{background:radial-gradient(circle at 50% 36%,#fff7e2,#f2ce78 82%);box-shadow:0 10px 20px -12px rgba(0,0,0,.8),inset 0 0 16px rgba(214,160,40,.4)}
+  .mem-hero.tier-1 .mem-hero-badge{color:#ffe9b8;background:rgba(232,180,74,.16);border-color:rgba(232,180,74,.38)}
+  .mem-hero.tier-1 .mem-prog i{background:linear-gradient(90deg,#fff0c8,#e8b44a)}
+  .mem-hero.tier-1 .mem-hero-btn{background:linear-gradient(150deg,#f2c660,#b8821e);box-shadow:0 14px 26px -16px rgba(184,130,30,.9)}
+
+  .mem-hero.tier-2{background:linear-gradient(150deg,#123033,#08191b 74%);box-shadow:0 22px 44px -26px rgba(4,48,44,.85)}
+  .mem-hero.tier-2::after{background:radial-gradient(circle,rgba(64,196,180,.28),transparent 68%)}
+  .mem-hero.tier-2 .mem-hero-crown{background:radial-gradient(circle at 50% 36%,#eafffb,#8fe0d3 82%);box-shadow:0 10px 20px -12px rgba(0,0,0,.8),inset 0 0 16px rgba(48,168,152,.4)}
+  .mem-hero.tier-2 .mem-hero-badge{color:#bff5ec;background:rgba(64,196,180,.16);border-color:rgba(64,196,180,.38)}
+  .mem-hero.tier-2 .mem-prog i{background:linear-gradient(90deg,#c9fff4,#3fc4b0)}
+  .mem-hero.tier-2 .mem-hero-btn{background:linear-gradient(150deg,#33c3ad,#127a6b);box-shadow:0 14px 26px -16px rgba(18,122,107,.9)}
+  .mem-hero.tier-2 .mem-hero-btn:hover{box-shadow:0 0 26px rgba(64,196,180,.5)}
+
+  .mem-hero.tier-3{background:linear-gradient(150deg,#142347,#0a1226 74%);box-shadow:0 22px 44px -26px rgba(8,20,54,.85)}
+  .mem-hero.tier-3::after{background:radial-gradient(circle,rgba(84,135,246,.32),transparent 68%)}
+  .mem-hero.tier-3 .mem-hero-crown{background:radial-gradient(circle at 50% 36%,#eef5ff,#9dc0fb 82%);box-shadow:0 10px 20px -12px rgba(0,0,0,.8),inset 0 0 16px rgba(58,110,220,.4)}
+  .mem-hero.tier-3 .mem-hero-badge{color:#d6e5ff;background:rgba(84,135,246,.18);border-color:rgba(84,135,246,.4)}
+  .mem-hero.tier-3 .mem-prog i{background:linear-gradient(90deg,#dbe8ff,#5f8df0)}
+  .mem-hero.tier-3 .mem-hero-btn{background:linear-gradient(150deg,#5a8bf2,#2a56c9);box-shadow:0 14px 26px -16px rgba(42,86,201,.9)}
+
+  .mem-hero.tier-4{background:linear-gradient(150deg,#2a1546,#150a24 74%);box-shadow:0 22px 44px -26px rgba(40,14,70,.85)}
+  .mem-hero.tier-4::after{background:radial-gradient(circle,rgba(167,108,255,.32),transparent 68%)}
+  .mem-hero.tier-4 .mem-hero-crown{background:radial-gradient(circle at 50% 36%,#f6ecff,#c9a3fb 82%);box-shadow:0 10px 20px -12px rgba(0,0,0,.8),inset 0 0 16px rgba(140,80,220,.45)}
+  .mem-hero.tier-4 .mem-hero-badge{color:#ecd9ff;background:rgba(167,108,255,.18);border-color:rgba(167,108,255,.4)}
+  .mem-hero.tier-4 .mem-prog i{background:linear-gradient(90deg,#efe0ff,#a86cff)}
+  .mem-hero.tier-4 .mem-hero-btn{background:linear-gradient(150deg,#a463f2,#6a2fc9);box-shadow:0 14px 26px -16px rgba(106,47,201,.9)}
+
+  .mem-hero.tier-5{background:linear-gradient(150deg,#3d1018,#1d070b 74%);box-shadow:0 22px 44px -26px rgba(84,12,20,.85)}
+  .mem-hero.tier-5::after{background:radial-gradient(circle,rgba(255,128,110,.3),transparent 68%)}
+  .mem-hero.tier-5 .mem-hero-crown{background:radial-gradient(circle at 50% 36%,#fff0d8,#f3c76a 82%);box-shadow:0 10px 20px -12px rgba(0,0,0,.8),inset 0 0 16px rgba(230,150,50,.45)}
+  .mem-hero.tier-5 .mem-hero-badge{color:#ffe6c2;background:rgba(255,176,84,.16);border-color:rgba(255,176,84,.4)}
+  .mem-hero.tier-5 .mem-prog i{background:linear-gradient(90deg,#ffe6b0,#f0b23c)}
+  .mem-hero.tier-5 .mem-hero-btn{background:linear-gradient(150deg,#ef6b5c,#a92334);box-shadow:0 14px 26px -16px rgba(169,35,52,.9)}
+  .mem-hero.tier-5 .mem-hero-btn:hover{box-shadow:0 0 26px rgba(239,107,92,.55)}
+
   .mem-tiers{
     display:flex;align-items:center;gap:10px;
     overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
@@ -3341,12 +3379,19 @@
     transition:transform .38s cubic-bezier(.22,.9,.18,1),opacity .35s,box-shadow .35s,border-color .35s;
   }
   .mem-tier.active{transform:scale(1.08);opacity:1;border-color:#a9bff0;box-shadow:0 18px 30px -18px rgba(80,60,150,.5)}
-  .mem-tier:nth-child(1){background:linear-gradient(180deg,#f9fbff,#eef5ff);border-color:#e9f0fd}
-  .mem-tier:nth-child(2){background:linear-gradient(180deg,#f5f9ff,#e7f0ff);border-color:#e4edfc}
-  .mem-tier:nth-child(3){background:linear-gradient(180deg,#f8f6ff,#efeaff);border-color:#e9e3fa}
-  .mem-tier:nth-child(4){background:linear-gradient(180deg,#faf5ff,#f2e9ff);border-color:#eee3fb}
-  .mem-tier:nth-child(5){background:linear-gradient(180deg,#fffbf3,#f8ecff);border-color:#f5e7f2}
-  .mem-tier:nth-child(6){background:linear-gradient(180deg,#fff9ec,#ffefcd);border-color:#f7e3bd}
+  /* 等级专属底色：白银 / 黄金 / 铂金 / 钻石 / 星耀 / 王者 */
+  .mem-tier:nth-child(1){background:linear-gradient(180deg,#fcfdff,#edf1f7);border-color:#dde4ee}
+  .mem-tier:nth-child(2){background:linear-gradient(180deg,#fffaf0,#ffefc9);border-color:#f3dea6}
+  .mem-tier:nth-child(3){background:linear-gradient(180deg,#f0fcfb,#ddf6f2);border-color:#bfe9e2}
+  .mem-tier:nth-child(4){background:linear-gradient(180deg,#f0f6ff,#dfeaff);border-color:#c7d9f7}
+  .mem-tier:nth-child(5){background:linear-gradient(180deg,#f8f1ff,#eee0ff);border-color:#ddc7f7}
+  .mem-tier:nth-child(6){background:linear-gradient(180deg,#fff2f2,#ffe3e3);border-color:#f6c9c9}
+  .mem-tier:nth-child(1).active{border-color:#b8c5d8;box-shadow:0 18px 30px -18px rgba(70,90,120,.45)}
+  .mem-tier:nth-child(2).active{border-color:#e3bf63;box-shadow:0 18px 30px -18px rgba(184,130,30,.45)}
+  .mem-tier:nth-child(3).active{border-color:#7fd6c9;box-shadow:0 18px 30px -18px rgba(24,140,125,.45)}
+  .mem-tier:nth-child(4).active{border-color:#93b5f2;box-shadow:0 18px 30px -18px rgba(60,110,210,.45)}
+  .mem-tier:nth-child(5).active{border-color:#c09af0;box-shadow:0 18px 30px -18px rgba(130,80,200,.5)}
+  .mem-tier:nth-child(6).active{border-color:#ef9a9a;box-shadow:0 18px 30px -18px rgba(190,70,70,.5)}
   .mem-tier:hover{box-shadow:0 12px 22px -16px rgba(80,60,150,.4)}
   .mem-tier.active:hover{transform:scale(1.1)}
   .mem-tier{position:relative}
@@ -9258,11 +9303,38 @@
     });
   }
 
-  /* 会员等级横向滑动：居中浏览的卡片放大 */
+  /* 会员等级横向滑动：居中浏览的卡片与上方英雄卡片一一对应，并同步配色 */
   const memTiers = document.getElementById('memTiers');
   if(memTiers){
     const tierCards = Array.from(memTiers.querySelectorAll('.mem-tier'));
+    const MEM_TIERS = [
+      { lv: 1, name: '坚韧白银', crown: 'assets/member-crown-1.png', min: 0, cls: 'tier-0' },
+      { lv: 2, name: '荣耀黄金', crown: 'assets/member-crown-2.png', min: 1600, cls: 'tier-1' },
+      { lv: 3, name: '尊贵铂金', crown: 'assets/member-crown-3.png', min: 6000, cls: 'tier-2' },
+      { lv: 4, name: '璀璨钻石', crown: 'assets/member-crown-4.png', min: 20000, cls: 'tier-3' },
+      { lv: 5, name: '至尊星耀', crown: 'assets/member-crown-5.png', min: 60000, cls: 'tier-4' },
+      { lv: 6, name: '荣耀王者', crown: 'assets/member-crown-6.png', min: 150000, cls: 'tier-5' }
+    ];
+    const fmtMem = n => n >= 10000 ? ((n / 10000) % 1 === 0 ? (n / 10000) : (n / 10000).toFixed(1)) + '万' : String(n);
+    const memHero = document.querySelector('#memberPage .mem-hero');
+    const memHeroBadge = document.querySelector('#memberPage .mem-hero-badge');
+    const memHeroLv = document.querySelector('#memberPage .mem-hero-lv');
+    const memHeroCrown = document.querySelector('#memberPage .mem-hero-crown img');
+    const memProgTxt = document.querySelectorAll('#memberPage .mem-prog-txt span');
+    const applyMemTier = i=>{
+      const t = MEM_TIERS[i];
+      if(!t || !memHero) return;
+      memHero.classList.remove('tier-0', 'tier-1', 'tier-2', 'tier-3', 'tier-4', 'tier-5');
+      memHero.classList.add(t.cls);
+      if(memHeroBadge) memHeroBadge.textContent = 'LV.' + t.lv;
+      if(memHeroLv) memHeroLv.textContent = t.name;
+      if(memHeroCrown){ memHeroCrown.src = t.crown; memHeroCrown.alt = t.name; }
+      const next = MEM_TIERS[i + 1];
+      if(memProgTxt[0]) memProgTxt[0].textContent = next ? '消费积分 ' + fmtMem(t.min) + ' / ' + fmtMem(next.min) : '消费积分 ' + fmtMem(t.min) + '+';
+      if(memProgTxt[1]) memProgTxt[1].textContent = next ? '距' + next.name + '还差 ' + fmtMem(next.min - t.min) : '已达最高等级';
+    };
     let tierRaf = 0;
+    let lastTier = -1;
     const syncTierActive = ()=>{
       const box = memTiers.getBoundingClientRect();
       const mid = box.left + box.width / 2;
@@ -9273,11 +9345,15 @@
         if(d < bestD){ bestD = d; best = i; }
       });
       tierCards.forEach((card, i)=> card.classList.toggle('active', i === best));
+      if(best !== lastTier){ lastTier = best; applyMemTier(best); }
     };
     const onTierScroll = ()=>{ cancelAnimationFrame(tierRaf); tierRaf = requestAnimationFrame(syncTierActive); };
     memTiers.addEventListener('scroll', onTierScroll, {passive:true});
-    tierCards.forEach(card=>{
-      card.addEventListener('click', ()=> card.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'}));
+    tierCards.forEach((card, i)=>{
+      card.addEventListener('click', ()=>{
+        card.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+        if(i !== lastTier){ lastTier = i; applyMemTier(i); }
+      });
     });
     syncTierActive();
     window.addEventListener('resize', onTierScroll);
