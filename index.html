@@ -8457,7 +8457,6 @@
     const adminBox = document.getElementById('adminProducts');
     tabsBox.innerHTML = '';
     content.innerHTML = '';
-    if(adminBox) content.appendChild(adminBox);
     const secs = Array.from(source.querySelectorAll('.mp-sec')).filter(sec=>!sec.querySelector('.mp-reserve'));
     secs.forEach((sec, idx)=>{
       const titleEl = sec.querySelector('.mp-sec-title');
@@ -8486,6 +8485,8 @@
       tabsBox.appendChild(btn);
       content.appendChild(panel);
     });
+    /* 后台商品放在所有分区面板之后，避免点击分区时被长列表挡在下方 */
+    if(adminBox) content.appendChild(adminBox);
     content.querySelectorAll('[data-pkg]').forEach(el=>{
       el.addEventListener('click', ()=>openOrder(el));
     });
