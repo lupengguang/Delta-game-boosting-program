@@ -3508,7 +3508,9 @@
     background:#fff;transform:translateY(105%);
     transition:transform .42s cubic-bezier(.22,.9,.18,1);
     box-shadow:0 -24px 60px -22px rgba(20,30,20,.4);
+    max-height:94%;overflow-y:auto;scrollbar-width:none;
   }
+  .pay-panel::-webkit-scrollbar{display:none}
   .pay-sheet.show .pay-panel{transform:translateY(0)}
   .pay-head{display:flex;align-items:center;justify-content:space-between}
   .pay-brand{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#20202a}
@@ -3523,6 +3525,13 @@
   .pay-amount small{font-size:15px;font-weight:800;margin-right:2px}
   .pay-amount b{font-size:36px;font-weight:900;letter-spacing:-.03em;line-height:1}
   .pay-merchant{margin-top:5px;text-align:center;font-size:8.5px;color:#9a97a8}
+  .pay-qr{
+    margin:14px auto 0;width:216px;max-width:76%;padding:8px;border-radius:16px;
+    background:#fbfaf6;border:1px solid #ece7dc;
+    box-shadow:0 16px 32px -24px rgba(60,40,10,.55);
+  }
+  .pay-qr img{display:block;width:100%;height:auto;border-radius:11px}
+  .pay-qr-tip{display:block;margin-top:7px;text-align:center;font-size:8px;font-weight:800;color:#9a97a8;letter-spacing:.02em}
   .pay-method{
     display:flex;align-items:center;gap:9px;margin-top:16px;padding:12px;border-radius:14px;
     background:#f5f8f4;border:1px solid #e6eee4;
@@ -4343,6 +4352,8 @@
   #app.dark .pay-close:hover{background:rgba(255,255,255,.15);color:#5ee07a}
   #app.dark .pay-amount{color:#f2f0f8}
   #app.dark .pay-merchant{color:#9a97a8}
+  #app.dark .pay-qr{background:#20242f;border-color:rgba(255,255,255,.1)}
+  #app.dark .pay-qr-tip{color:#8d8a9c}
   #app.dark .pay-method{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.08)}
   #app.dark .pay-method b{color:#eceaf4}
   #app.dark .pay-method small{color:#9a97a8}
@@ -8189,6 +8200,10 @@
         </div>
         <div class="pay-amount"><small>¥</small><b id="payAmount">78.00</b></div>
         <div class="pay-merchant">收款方：大大怪电竞（三角洲陪玩代练）</div>
+        <div class="pay-qr">
+          <img src="assets/收款码.png" alt="大大怪电竞 · 微信 / 支付宝收款码" loading="lazy">
+          <span class="pay-qr-tip">扫码付款 · 付款后截图发给客服</span>
+        </div>
         <div class="pay-method">
           <span class="pay-method-ic">
             <svg viewBox="0 0 48 48" aria-hidden="true">
@@ -8813,6 +8828,9 @@
       amount: amount,
       account: account,
       contact: contact,
+      server: currentOrder.server || '微信区',
+      quantity: currentOrder.qty,
+      orderNote: note,
       platform: currentOrder.platform || '手游',
       status: '待接单'
     };
