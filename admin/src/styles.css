@@ -879,3 +879,37 @@ img.upload-preview {
   }
 }
 
+/* ------------------------------- 企业微信 ------------------------------- */
+
+.wecom-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px 16px 0;
+}
+
+.wecom-form .field {
+  flex: 1 1 240px;
+  min-width: 200px;
+}
+
+.wecom-actions {
+  display: flex;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  flex-wrap: wrap;
+}
+
+.wecom-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  background: #eef1f5;
+}
+
+.wecom-avatar-empty {
+  background: #eef1f5;
+}
+

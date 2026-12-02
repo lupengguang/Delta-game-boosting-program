@@ -45,6 +45,8 @@ type PageDef = {
   toggleStatus?: (row: Row, status: string) => Promise<void>
   editFields?: AddFieldDef[]
   updateRow?: (row: Row, data: Record<string, string>) => Promise<void>
+  stream?: string
+  streamEvent?: string
 }
 
 const ICONS: Record<string, ReactNode> = {
@@ -222,6 +224,7 @@ const updatePlayer = async (row: Row, data: Record<string, string>) => {
       play: data.play,
       role: data.role,
       remark: data.remark,
+      phone: data.phone,
     }),
   })
   if (!res.ok) {
@@ -341,17 +344,33 @@ const PAGES: Record<string, PageDef> = {
       { key: 'end', label: '结束时间', type: 'date', field: 'createdAt', op: 'lte' },
     ],
     cols: [
-      { key: 'no', label: '订单编号', width: 150 },
+      { key: 'no', label: '订单编号', width: 180 },
       { key: 'game', label: '游戏名称', width: 110 },
-      { key: 'service', label: '服务类型', width: 150 },
+      { key: 'service', label: '服务类型', width: 200 },
+      { key: 'account', label: '游戏ID', width: 140, render: (r) => r.account || '—' },
+      { key: 'server', label: '游戏区服', width: 110, render: (r) => r.server || (r.address || '').split('·')[0].trim() || '—' },
+      { key: 'contact', label: '联系方式', width: 130, render: (r) => r.contact || r.phone || '—' },
+      {
+        key: 'quantity',
+        label: '下单数量',
+        width: 90,
+        render: (r) => {
+          const m = String(r.detail || '').match(/×(\d+)/)
+          return Number(r.quantity) > 1 ? r.quantity : m ? m[1] : r.quantity || 1
+        },
+      },
+      { key: 'orderNote', label: '下单备注', width: 160, render: (r) => r.orderNote || r.remark || '—' },
       { key: 'player', label: '打手', width: 100 },
-      { key: 'boss', label: '老板', width: 90 },
-      { key: 'amount', label: '订单金额', width: 100 },
+      { key: 'name', label: '老板', width: 110 },
+      { key: 'amount', label: '订单金额', width: 110, render: (r) => `¥${r.amount ?? 0}` },
       { key: 'status', label: '状态', width: 90, render: (r) => <Tag text={r.status} /> },
-      { key: 'createdAt', label: '下单时间', width: 150 },
+      { key: 'createdAt', label: '下单时间', width: 160 },
     ],
     rows: [],
     addLabel: '新增游戏订单',
+    fetchRows: fetchOrders,
+    stream: '/api/orders/stream',
+    streamEvent: 'orders',
   },
   players: {
     title: '俱乐部打手',
@@ -378,7 +397,7 @@ const PAGES: Record<string, PageDef> = {
       { key: 'single', label: '单身状态', width: 90 },
       { key: 'play', label: '喜欢的打法', width: 200 },
       { key: 'role', label: '文官/武将', width: 100 },
-      { key: 'remark', label: '备注', width: 140 },
+      { key: 'phone', label: '手机号', width: 140 },
     ],
     rows: [
       { no: 1, name: 'KIki', category: '其他', level: '—', kd: '—', voice: '—', single: '单身', play: '—', role: '其他', remark: '仅报名，未填资料' },
@@ -419,7 +438,7 @@ const PAGES: Record<string, PageDef> = {
       { key: 'single', label: '单身状态', type: 'select', options: ['单身', '有对象'] },
       { key: 'play', label: '喜欢的打法', placeholder: '如：欧美' },
       { key: 'role', label: '文官/武将', type: 'select', options: ['文官', '武将', '文武双全', '其他'] },
-      { key: 'remark', label: '备注', type: 'textarea', placeholder: '备注信息' },
+      { key: 'phone', label: '手机号', placeholder: '手机号' },
     ],
   },
   products: {
@@ -630,6 +649,7 @@ const MENU: MenuNode[] = [
   { key: 'shops', label: '店铺管理', icon: 'store' },
   { key: 'users', label: '用户管理', icon: 'user' },
   { key: 'customers', label: '客户管理', icon: 'member' },
+  { key: 'wecom', label: '企业微信', icon: 'member' },
 ]
 
 /* ------------------------------- components ------------------------------ */
@@ -846,6 +866,17 @@ function TablePage({ def, notify }: { def: PageDef; notify: (msg: string) => voi
 
   useEffect(() => {
     load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [def])
+
+  // 实时同步：订阅后端 SSE，有变更时重新拉取列表
+  useEffect(() => {
+    if (!def.stream) return
+    const es = new EventSource(def.stream)
+    const handler = () => load()
+    if (def.streamEvent) es.addEventListener(def.streamEvent, handler)
+    else es.onmessage = handler
+    return () => es.close()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [def])
 
@@ -1071,6 +1102,179 @@ function TablePage({ def, notify }: { def: PageDef; notify: (msg: string) => voi
   )
 }
 
+function WecomPage({ notify }: { notify: (msg: string) => void }) {
+  const [corpId, setCorpId] = useState('')
+  const [departmentIds, setDepartmentIds] = useState('')
+  const [secret, setSecret] = useState('')
+  const [hasSecret, setHasSecret] = useState(false)
+  const [secretMask, setSecretMask] = useState('')
+  const [users, setUsers] = useState<Row[]>([])
+  const [saving, setSaving] = useState(false)
+  const [syncing, setSyncing] = useState(false)
+
+  const loadUsers = () => {
+    fetch('/api/wecom/users')
+      .then((r) => r.json())
+      .then((j) => setUsers(j.data || []))
+      .catch(() => notify('读取企业微信成员失败'))
+  }
+
+  useEffect(() => {
+    fetch('/api/wecom/config')
+      .then((r) => r.json())
+      .then((j) => {
+        setCorpId(j.corpId || '')
+        setDepartmentIds(j.departmentIds || '')
+        setHasSecret(Boolean(j.hasSecret))
+        setSecretMask(j.secretMask || '')
+      })
+      .catch(() => notify('读取企业微信配置失败'))
+    loadUsers()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const saveConfig = async () => {
+    setSaving(true)
+    try {
+      const res = await fetch('/api/wecom/config', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ corpId, secret, departmentIds }),
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(json.error || '保存失败')
+      setHasSecret(Boolean(json.hasSecret))
+      setSecretMask(json.secretMask || '')
+      setSecret('')
+      notify('企业微信配置已保存')
+    } catch (err) {
+      notify(err instanceof Error ? err.message : '保存失败')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const syncNow = async () => {
+    setSyncing(true)
+    try {
+      const res = await fetch('/api/wecom/sync', { method: 'POST' })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(json.error || '同步失败')
+      notify(`同步完成：${json.total} 位成员（${json.departments} 个部门）`)
+      loadUsers()
+    } catch (err) {
+      notify(err instanceof Error ? err.message : '同步失败')
+    } finally {
+      setSyncing(false)
+    }
+  }
+
+  return (
+    <div className="page">
+      <div className="card filter-card">
+        <div className="panel-title" style={{ padding: '14px 16px 0' }}>
+          企业微信配置
+        </div>
+        <div className="wecom-form">
+          <div className="field">
+            <label>企业 ID</label>
+            <input
+              value={corpId}
+              placeholder="如 ww1234567890abcdef"
+              onChange={(e) => setCorpId(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label>Secret</label>
+            <input
+              type="password"
+              value={secret}
+              placeholder={hasSecret ? `已配置 ${secretMask}，留空不修改` : '通讯录同步 Secret'}
+              onChange={(e) => setSecret(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label>要同步的部门 ID</label>
+            <input
+              value={departmentIds}
+              placeholder="多个用逗号分隔，如 1,3,5"
+              onChange={(e) => setDepartmentIds(e.target.value)}
+            />
+          </div>
+        </div>
+        <div className="wecom-actions">
+          <button className="btn btn-primary" onClick={saveConfig} disabled={saving}>
+            {saving ? '保存中…' : '保存配置'}
+          </button>
+          <button className="btn" onClick={syncNow} disabled={syncing}>
+            {syncing ? '同步中…' : '立即同步'}
+          </button>
+        </div>
+      </div>
+
+      <div className="card table-card">
+        <div className="table-toolbar">
+          <div className="toolbar-left">
+            <span className="panel-title">企业微信成员</span>
+          </div>
+          <div className="toolbar-right">
+            共 <b>{users.length}</b> 位
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style={{ width: 70 }}>头像</th>
+                <th style={{ width: 140 }}>姓名</th>
+                <th style={{ width: 200 }}>部门</th>
+                <th style={{ width: 220 }}>邮箱</th>
+                <th style={{ width: 110 }}>状态</th>
+                <th style={{ width: 160 }}>更新时间</th>
+              </tr>
+            </thead>
+            <tbody>
+              {users.length === 0 ? (
+                <tr>
+                  <td className="empty-cell" colSpan={6}>
+                    暂无数据，先填写配置并点击「立即同步」
+                  </td>
+                </tr>
+              ) : (
+                users.map((u) => (
+                  <tr key={String(u.userid)}>
+                    <td>
+                      {u.avatar ? (
+                        <img
+                          className="wecom-avatar"
+                          src={u.avatar}
+                          alt={u.name}
+                          onError={(e) => {
+                            ;(e.currentTarget as HTMLImageElement).style.visibility = 'hidden'
+                          }}
+                        />
+                      ) : (
+                        <span className="wecom-avatar wecom-avatar-empty" />
+                      )}
+                    </td>
+                    <td>{u.name || '—'}</td>
+                    <td>{u.department || '—'}</td>
+                    <td>{u.email || '—'}</td>
+                    <td>
+                      <Tag text={u.statusText || '未知'} />
+                    </td>
+                    <td>{u.updatedAt || '—'}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function Dashboard() {
   const stats = [
     { label: '今日订单', value: '—' },
@@ -1247,6 +1451,8 @@ export default function App() {
         <main className="content">
           {active === 'home' ? (
             <Dashboard />
+          ) : active === 'wecom' ? (
+            <WecomPage notify={notify} />
           ) : page ? (
             <TablePage key={active} def={page} notify={notify} />
           ) : null}

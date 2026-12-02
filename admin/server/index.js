@@ -85,21 +85,27 @@ db.exec(`
     play TEXT DEFAULT '',
     role TEXT DEFAULT '',
     remark TEXT DEFAULT '',
+    phone TEXT DEFAULT '',
     updated_at TEXT NOT NULL
   );
 `)
+
+// 兼容旧库：补充手机号字段
+if (!db.prepare('PRAGMA table_info(players)').all().some((c) => c.name === 'phone')) {
+  db.exec("ALTER TABLE players ADD COLUMN phone TEXT DEFAULT ''")
+}
 
 const playerCount = db.prepare('SELECT COUNT(*) AS n FROM players').get().n
 if (playerCount === 0 && fs.existsSync(PLAYER_SEED_FILE)) {
   const seed = JSON.parse(fs.readFileSync(PLAYER_SEED_FILE, 'utf8'))
   const insert = db.prepare(`
-    INSERT INTO players (no, name, category, level, kd, voice, single, play, role, remark, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO players (no, name, category, level, kd, voice, single, play, role, remark, phone, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
   const ts = now()
   db.exec('BEGIN')
   for (const p of seed) {
-    insert.run(p.no, p.name, p.category || '', p.level || '', p.kd || '', p.voice || '', p.single || '', p.play || '', p.role || '', p.remark || '', ts)
+    insert.run(p.no, p.name, p.category || '', p.level || '', p.kd || '', p.voice || '', p.single || '', p.play || '', p.role || '', p.remark || '', p.phone || '', ts)
   }
   db.exec('COMMIT')
   console.log(`[db] 已导入 ${seed.length} 位打手`)
@@ -116,6 +122,7 @@ const toPlayer = (r) => ({
   play: r.play,
   role: r.role,
   remark: r.remark,
+  phone: r.phone,
   updatedAt: r.updated_at,
 })
 
@@ -169,6 +176,11 @@ db.exec(`
 if (!db.prepare('PRAGMA table_info(orders)').all().some((c) => c.name === 'platform')) {
   db.exec("ALTER TABLE orders ADD COLUMN platform TEXT DEFAULT ''")
 }
+// 兼容旧库：补充游戏订单字段（区服 / 数量 / 下单备注）
+const orderCols = db.prepare('PRAGMA table_info(orders)').all().map((c) => c.name)
+if (!orderCols.includes('server')) db.exec("ALTER TABLE orders ADD COLUMN server TEXT DEFAULT ''")
+if (!orderCols.includes('quantity')) db.exec('ALTER TABLE orders ADD COLUMN quantity INTEGER DEFAULT 1')
+if (!orderCols.includes('order_note')) db.exec("ALTER TABLE orders ADD COLUMN order_note TEXT DEFAULT ''")
 // 历史订单补平台：航天一日游等端游玩法记为端游，其余记为手游
 db.exec(`
   UPDATE orders SET platform = CASE
@@ -198,6 +210,9 @@ const toOrder = (r) => ({
   amount: r.amount,
   account: r.account,
   contact: r.contact,
+  server: r.server,
+  quantity: r.quantity,
+  orderNote: r.order_note,
   platform: r.platform,
   status: r.status,
   createdAt: r.created_at,
@@ -224,6 +239,66 @@ const listOrders = (userId = '') => {
     return db.prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC').all(userId).map(toOrder)
   }
   return db.prepare('SELECT * FROM orders ORDER BY id DESC').all().map(toOrder)
+}
+
+/* ------------------------------ 企业微信同步 ------------------------------ */
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS wecom_config (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    corp_id TEXT DEFAULT '',
+    secret TEXT DEFAULT '',
+    department_ids TEXT DEFAULT '',
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS wecom_users (
+    userid TEXT PRIMARY KEY,
+    name TEXT DEFAULT '',
+    department TEXT DEFAULT '',
+    email TEXT DEFAULT '',
+    avatar TEXT DEFAULT '',
+    status INTEGER DEFAULT 0,
+    status_text TEXT DEFAULT '',
+    updated_at TEXT NOT NULL
+  );
+`)
+
+const getWecomConfig = () => {
+  const row = db.prepare('SELECT * FROM wecom_config WHERE id = 1').get()
+  return (
+    row || {
+      id: 1,
+      corp_id: '',
+      secret: '',
+      department_ids: '',
+      updated_at: '',
+    }
+  )
+}
+
+const maskSecret = (s) => {
+  if (!s) return ''
+  if (s.length <= 6) return '******'
+  return s.slice(0, 3) + '****' + s.slice(-3)
+}
+
+const WECOM_STATUS = {
+  1: '已激活',
+  2: '已禁用',
+  4: '未激活',
+  5: '退出企业',
+}
+
+const wecomApi = async (path, params = {}) => {
+  const qs = new URLSearchParams(params).toString()
+  const res = await fetch(`https://qyapi.weixin.qq.com${path}${qs ? '?' + qs : ''}`, {
+    signal: AbortSignal.timeout(15000),
+  })
+  const json = await res.json()
+  if (json.errcode && json.errcode !== 0) {
+    throw new Error(`企业微信接口错误 ${json.errcode}: ${json.errmsg}`)
+  }
+  return json
 }
 
 const send = (res, code, payload) => {
@@ -481,7 +556,7 @@ const server = http.createServer(async (req, res) => {
         const old = db.prepare('SELECT * FROM players WHERE no = ?').get(no)
         if (!old) return send(res, 404, { error: '打手不存在' })
         db.prepare(`
-          UPDATE players SET name=?, category=?, level=?, kd=?, voice=?, single=?, play=?, role=?, remark=?, updated_at=?
+          UPDATE players SET name=?, category=?, level=?, kd=?, voice=?, single=?, play=?, role=?, remark=?, phone=?, updated_at=?
           WHERE no=?
         `).run(
           body.name ?? old.name,
@@ -493,6 +568,7 @@ const server = http.createServer(async (req, res) => {
           body.play ?? old.play,
           body.role ?? old.role,
           body.remark ?? old.remark,
+          body.phone ?? old.phone,
           now(),
           no,
         )
@@ -542,8 +618,8 @@ const server = http.createServer(async (req, res) => {
       const info = db
         .prepare(
           `INSERT INTO orders
-            (no, order_id, shop, user_id, name, phone, address, detail, remark, deliver_at, coupon, discount, game, service, player, amount, account, contact, platform, status, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            (no, order_id, shop, user_id, name, phone, address, detail, remark, deliver_at, coupon, discount, game, service, player, amount, account, contact, server, quantity, order_note, platform, status, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           no,
@@ -562,8 +638,11 @@ const server = http.createServer(async (req, res) => {
           String(body.service || ''),
           String(body.player || ''),
           Number(body.amount || 0),
-          String(body.account || ''),
-          String(body.contact || ''),
+          String(body.account || body.gameId || ''),
+          String(body.contact || body.phone || ''),
+          String(body.server || ''),
+          Number(body.quantity || 1),
+          String(body.orderNote || ''),
           String(body.platform || ''),
           String(body.status || '待接单'),
           ts,
@@ -589,7 +668,7 @@ const server = http.createServer(async (req, res) => {
         db.prepare(
           `UPDATE orders SET
             no=?, order_id=?, shop=?, user_id=?, name=?, phone=?, address=?, detail=?, remark=?, deliver_at=?,
-            coupon=?, discount=?, game=?, service=?, player=?, amount=?, account=?, contact=?, platform=?, status=?, updated_at=?
+            coupon=?, discount=?, game=?, service=?, player=?, amount=?, account=?, contact=?, server=?, quantity=?, order_note=?, platform=?, status=?, updated_at=?
            WHERE id=?`,
         ).run(
           body.no ?? old.no,
@@ -610,6 +689,9 @@ const server = http.createServer(async (req, res) => {
           body.amount ?? old.amount,
           body.account ?? old.account,
           body.contact ?? old.contact,
+          body.server ?? old.server,
+          body.quantity ?? old.quantity,
+          body.orderNote ?? old.order_note,
           body.platform ?? old.platform,
           body.status ?? old.status,
           now(),
@@ -618,6 +700,141 @@ const server = http.createServer(async (req, res) => {
         broadcastOrders()
         return send(res, 200, { data: toOrder(db.prepare('SELECT * FROM orders WHERE id = ?').get(id)) })
       }
+    }
+
+    // 企业微信：配置读取
+    if (pathname === '/api/wecom/config' && req.method === 'GET') {
+      const cfg = getWecomConfig()
+      return send(res, 200, {
+        corpId: cfg.corp_id,
+        departmentIds: cfg.department_ids,
+        hasSecret: Boolean(cfg.secret),
+        secretMask: maskSecret(cfg.secret),
+        updatedAt: cfg.updated_at,
+      })
+    }
+
+    // 企业微信：保存配置（secret 留空表示不修改）
+    if (pathname === '/api/wecom/config' && req.method === 'PUT') {
+      const body = await readBody(req)
+      const old = getWecomConfig()
+      const secret = body.secret === undefined || body.secret === '' ? old.secret : String(body.secret).trim()
+      const departmentIds = Array.isArray(body.departmentIds)
+        ? body.departmentIds.join(',')
+        : String(body.departmentIds ?? old.department_ids)
+      db.prepare(`
+        INSERT INTO wecom_config (id, corp_id, secret, department_ids, updated_at)
+        VALUES (1, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET corp_id=excluded.corp_id, secret=excluded.secret,
+          department_ids=excluded.department_ids, updated_at=excluded.updated_at
+      `).run(String(body.corpId ?? old.corp_id).trim(), secret, departmentIds, now())
+      const cfg = getWecomConfig()
+      return send(res, 200, {
+        corpId: cfg.corp_id,
+        departmentIds: cfg.department_ids,
+        hasSecret: Boolean(cfg.secret),
+        secretMask: maskSecret(cfg.secret),
+        updatedAt: cfg.updated_at,
+      })
+    }
+
+    // 企业微信：已同步成员
+    if (pathname === '/api/wecom/users' && req.method === 'GET') {
+      const rows = db.prepare('SELECT * FROM wecom_users ORDER BY department ASC, name ASC').all()
+      return send(res, 200, {
+        data: rows.map((r) => ({
+          userid: r.userid,
+          name: r.name,
+          department: r.department,
+          email: r.email,
+          avatar: r.avatar,
+          status: r.status,
+          statusText: r.status_text,
+          updatedAt: r.updated_at,
+        })),
+        total: rows.length,
+      })
+    }
+
+    // 企业微信：执行同步（拉取指定部门成员写入数据库）
+    if (pathname === '/api/wecom/sync' && req.method === 'POST') {
+      const cfg = getWecomConfig()
+      if (!cfg.corp_id || !cfg.secret) return send(res, 400, { error: '请先配置企业ID与Secret' })
+      const deptIds = String(cfg.department_ids || '')
+        .split(/[,，\s]+/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+      if (!deptIds.length) return send(res, 400, { error: '请先配置要同步的部门ID' })
+
+      let token
+      try {
+        const t = await wecomApi('/cgi-bin/gettoken', {
+          corpid: cfg.corp_id,
+          corpsecret: cfg.secret,
+        })
+        token = t.access_token
+      } catch (e) {
+        return send(res, 502, { error: '获取 access_token 失败：' + e.message })
+      }
+
+      let depMap = {}
+      try {
+        const dep = await wecomApi('/cgi-bin/department/list', { access_token: token })
+        for (const d of dep.department || []) depMap[d.id] = d.name
+      } catch {
+        /* 部门名获取失败不阻断，后续用部门ID展示 */
+      }
+
+      const merged = new Map()
+      try {
+        for (const id of deptIds) {
+          const r = await wecomApi('/cgi-bin/user/list', {
+            access_token: token,
+            department_id: id,
+            fetch_child: 1,
+          })
+          for (const u of r.userlist || []) {
+            if (!u.userid) continue
+            merged.set(u.userid, u)
+          }
+        }
+      } catch (e) {
+        return send(res, 502, { error: '拉取成员失败：' + e.message })
+      }
+
+      const ts = now()
+      const insert = db.prepare(`
+        INSERT INTO wecom_users (userid, name, department, email, avatar, status, status_text, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `)
+      db.exec('BEGIN')
+      try {
+        db.exec('DELETE FROM wecom_users')
+        for (const u of merged.values()) {
+          const depNames = (u.department || []).map((id) => depMap[id] || `部门${id}`).join('/')
+          insert.run(
+            String(u.userid),
+            String(u.name || ''),
+            depNames,
+            String(u.email || ''),
+            String(u.avatar || ''),
+            Number(u.status || 0),
+            WECOM_STATUS[u.status] || '未知',
+            ts,
+          )
+        }
+        db.exec('COMMIT')
+      } catch (e) {
+        db.exec('ROLLBACK')
+        return send(res, 500, { error: '写入数据库失败：' + e.message })
+      }
+
+      return send(res, 200, {
+        ok: true,
+        total: merged.size,
+        departments: deptIds.length,
+        syncedAt: ts,
+      })
     }
 
     return send(res, 404, { error: '接口不存在' })
